@@ -1,0 +1,1561 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0}</style>
+<title>Score Change Explainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Merriweather:wght@900&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light}
+/* Light mode only, by design: the page frames a light-only app. */
+/* Layout: three columns on wide screens — journey tabs (left), iPhone frame (centre), design notes (right); stacks on narrow screens. Page chrome is theme-aware; the phone renders Borrowell's current light UI exactly. */
+:root{
+  --pg-bg:#f3f4f7; --pg-surface:#ffffff; --pg-ink:#16181d; --pg-muted:#5d6370; --pg-line:#dfe2e8; --pg-accent:#304fff; --pg-accent-soft:#e8ecff; --pg-device:#0d0f14;
+  --f-ui:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  /* Borrowell current-app tokens, sampled from screenshots (app-screens/README.md) */
+  --b-navy:#17267b; --b-blue:#304fff; --b-page:#edf0ff; --b-card:#ffffff; --b-head:#262625; --b-body:#4d4b4a; --b-tab:#73716f;
+  --b-green:#089f72; --b-teal:#3ba9aa; --b-red:#d52f36; --b-redtext:#af272d; --b-redbg:#fae8e9; --b-warn:#fffbe5; --b-warnicon:#e8a800; --b-chip:#f3f4f8; --b-line:#e7e8ee;
+  --b-font:"Lato","Helvetica Neue",Arial,sans-serif; --b-serif:"Merriweather",Georgia,serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.cap .gr,.cap .gr-ring{display:none!important}
+/* guided review */
+body.touring .journeys,body.touring .notes,body.touring .stepnote,body.touring .topline{display:none!important}
+body.touring .shell{grid-template-columns:minmax(0,1fr)}
+@media (min-width:900px){body.touring .stage{padding-right:490px}}
+.gr-ring{position:absolute;z-index:60;pointer-events:none;border:2px dashed #fff;border-radius:16px;box-shadow:0 0 0 3px #16181d,0 0 0 9999px rgba(10,12,20,.32);opacity:0;transition:top .3s cubic-bezier(.2,.8,.2,1),left .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1),height .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.gr-ring.on{opacity:1}
+.gr-ver{align-self:center;font:600 12.5px var(--f-ui);letter-spacing:.04em;text-transform:uppercase;padding:6px 12px;border-radius:999px;margin-bottom:-2px}
+.gr-ver.cur{background:#fde8e6;color:#8a2a22}.gr-ver.new{background:#e3f6ef;color:#0a6a4c}
+.gr{position:fixed;z-index:100;right:24px;bottom:24px;width:430px;max-width:calc(100vw - 32px);background:#16181d;color:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 20px 50px rgba(10,12,20,.35);font-family:var(--f-ui);transition:top .3s cubic-bezier(.2,.8,.2,1)}
+body.touring .gr{right:auto;bottom:auto}
+.gr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.gr-badge{font-size:12px;font-weight:600;letter-spacing:.03em;padding:4px 10px;border-radius:999px;background:#2a2f3a;color:#d8dcf0}
+.gr-x{width:30px;height:30px;border-radius:8px;font-size:22px;line-height:1;color:#b9bfcc}
+.gr-x:hover{background:#2a2f3a;color:#fff}
+.gr-title{font-family:var(--f-head);font-size:21px;line-height:1.25;margin:0 0 10px;font-weight:600}
+.gr-p{font-size:14px;line-height:1.5;color:#c7cbd6;margin:0}
+.gr-ps{display:grid;gap:3px;font-size:14.5px;line-height:1.5;color:#e9ebf1;margin:10px 0 0}
+.gr-l{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#9aa1ae}
+.gr-facts{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.gr-facts li{font-size:13.5px;line-height:1.45;color:#c7cbd6}.gr-facts b{display:block;color:#fff;font-size:14px}
+.gr-ticks{display:flex;gap:3px;margin-top:16px}.gr-ticks span{flex:1;height:3px;border-radius:2px;background:#2f3440}
+.gr-ticks .d{background:#7d8496}.gr-ticks .on{background:#fff}
+.gr-ctl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;row-gap:10px;margin-top:14px}
+.gr-ctl span{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gr-ctl>span:last-child{margin-left:auto;justify-content:flex-end}
+.gr *{min-width:0}.gr-title,.gr-ps,.gr-p,.gr-facts li{overflow-wrap:anywhere}
+.gr-b{height:34px;padding:0 12px;white-space:nowrap;border-radius:9px;font-size:13px;font-weight:600;color:#e9ebf1;background:#242833}
+.gr-b:hover{background:#2f3440}.gr-b:disabled{opacity:.35;cursor:default}
+.gr-b--p{background:#fff;color:#16181d}.gr-b--p:hover{background:#e6e8ee}
+.gr--min{display:flex;align-items:center;justify-content:space-between;gap:14px;width:auto;padding:10px 12px 10px 18px;font-size:13.5px;font-weight:600}
+body.touring .gr--min{right:24px!important;bottom:24px!important;left:auto!important;top:auto!important}
+.gr-menu{position:absolute;left:0;right:0;bottom:calc(100% + 8px);max-height:min(420px,60vh);overflow:auto;background:#16181d;border-radius:14px;padding:8px;box-shadow:0 20px 50px rgba(10,12,20,.35);display:flex;flex-direction:column}
+.gr-menu-ch{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#9aa1ae;padding:10px 10px 4px}
+.gr-menu-i{text-align:left;font-size:13.5px;padding:8px 10px;border-radius:8px;color:#e9ebf1}
+.gr-menu-i:hover,.gr-menu-i[aria-selected=true]{background:#2a2f3a}
+@media (max-width:899px){body.touring .gr{left:16px!important;right:16px!important;top:auto!important;bottom:16px!important;width:auto}}
+@media (prefers-reduced-motion:reduce){.gr-ring,.gr{transition:none}}
+.h2-chip.up{background:rgba(70,227,176,.18);color:#bff5e0}
+.b2-chip.up{background:#e3f6ef;color:#0a7a58}.s-chg.up{color:#0a7a58}
+.r2-eb.pos{color:#0a7a58}.r2-ic.pos{background:#e3f6ef;color:#0a7a58}
+.wrongq{width:100%;display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--b-line);font-size:14.5px;color:var(--b-body);text-align:left}
+.wrongq span{flex:1}
+.wr{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.wr-i{border:1px solid var(--b-line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;font-size:15px;color:var(--b-body);line-height:1.45}
+.wr-i b{color:#222}.wr-i a{color:var(--b-blue);font-weight:700;text-decoration:underline;margin-top:4px}
+.bc{margin:6px 0 16px;background:#f2f5ff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.bc label{font-size:15px;color:var(--b-body);display:flex;flex-direction:column;gap:2px}.bc label b{color:#222;font-size:16px}
+.bc-row{display:flex;gap:8px}.bc-row input{flex:1;min-width:0;height:44px;border:1.5px solid #c9cde0;border-radius:10px;padding:0 12px;font:600 18px var(--b-font);color:#222;background:#fff}
+.bc-row button{height:44px;padding:0 16px;border-radius:22px;background:var(--b-blue);color:#fff;font-weight:700}
+.bc small{font-size:12.5px;color:#8a8f9c}
+.bc-r{margin:0;font-size:14.5px;line-height:1.45;border-radius:10px;padding:10px 12px}.bc-r.ok{background:#e3f6ef;color:#14322a}.bc-r.warn{background:#fff6e0;color:#3d2f0a}
+.bc-r button{display:block;margin-top:6px;color:var(--b-blue);font-weight:700;text-decoration:underline}
+.app.lock{background:linear-gradient(160deg,#1b2a7a 0%,#0e1440 55%,#1a3a5a 100%);color:#fff;padding:0 14px}
+.lk-time{display:flex;flex-direction:column;align-items:center;padding-top:90px;gap:2px}.lk-time span{font-size:18px;font-weight:600;opacity:.85}.lk-time b{font-size:88px;font-weight:300;letter-spacing:-2px;line-height:1}
+.lk-n{margin-top:80px;width:100%;display:grid;grid-template-columns:38px 1fr;gap:10px;text-align:left;background:rgba(255,255,255,.82);color:#111;border-radius:22px;padding:12px 14px;backdrop-filter:blur(10px)}
+.lk-ic{width:38px;height:38px;border-radius:9px;background:#17267b;color:#fff;display:grid;place-items:center;font-weight:900}
+.lk-tx{display:flex;flex-direction:column;gap:1px;font-size:14.5px;line-height:1.35}.lk-h{display:flex;justify-content:space-between}.lk-h small{color:#555}.lk-t{font-size:14.5px}
+.lk-cap{text-align:center;font-size:13px;opacity:.7;margin-top:18px}
+.cap,.cap body{background:transparent!important}
+.cap{padding:0!important}
+.cap .topline,.cap .journeys,.cap .notes,.cap .stepnote{display:none!important}
+.cap .shell{display:block;max-width:none}
+.cap .stage{position:static}
+.cap .device-wrap{position:fixed;left:0;top:0}
+.cap .device{box-shadow:none}
+.cap .sheet,.cap .scrim,.cap .h2-fill,.cap .h2-mk{transition:none!important;animation:none!important}
+
+html,body{height:100%}
+body{margin:0;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--pg-accent);outline-offset:2px}
+.shell{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:280px minmax(0,1fr) 300px;gap:28px;align-items:start}
+.topline{max-width:1320px;margin:0 auto 18px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.topline h1{font-family:var(--f-head);font-size:22px;margin:0;letter-spacing:-.01em}
+.concept{font-size:12px;color:var(--pg-muted)}
+.concept b{color:var(--pg-ink);font-weight:600}
+/* Left: journeys */
+.journeys{display:flex;flex-direction:column;gap:6px;position:sticky;top:20px}
+.journeys .label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--pg-muted);margin:0 0 4px 4px}
+.jtab{display:grid;grid-template-columns:26px 1fr;gap:10px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid transparent}
+.jtab:hover{background:var(--pg-surface)}
+.jtab[aria-selected="true"]{background:var(--pg-surface);border-color:var(--pg-line);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.jtab .n{font-family:var(--f-head);font-weight:600;font-size:12px;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--pg-accent-soft);color:var(--pg-accent)}
+.jtab .t{font-weight:600;font-size:13.5px;line-height:1.3}
+.jtab .d{font-size:12px;color:var(--pg-muted);line-height:1.35;margin-top:2px}
+.vtoggle{display:flex;background:var(--pg-surface);border:1px solid var(--pg-line);border-radius:10px;padding:3px;margin-top:10px}
+.vtoggle button{flex:1;padding:7px 8px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--pg-muted)}
+.vtoggle button[aria-pressed="true"]{background:var(--pg-accent);color:#fff}
+.vtoggle button:disabled{opacity:.4;cursor:not-allowed}
+.reset{font-size:12px;color:var(--pg-muted);text-decoration:underline;margin:8px 0 0 4px;align-self:flex-start}
+/* Centre: device */
+.stage{position:sticky;top:20px;align-self:start;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.stepnote{font-size:12.5px;color:var(--pg-muted);text-align:center;max-width:420px;min-height:19px}
+.device-wrap{width:calc(417px * var(--s,1));height:calc(876px * var(--s,1))}
+.device{width:417px;height:876px;transform:scale(var(--s,1));transform-origin:top left;background:var(--pg-device);border-radius:64px;padding:12px;box-shadow:0 0 0 2px #2b2f38 inset,0 30px 60px rgba(10,15,40,.18)}
+.screen{position:relative;width:393px;height:852px;border-radius:53px;overflow:hidden;overflow:clip;background:var(--b-page);font-family:var(--b-font);color:var(--b-head)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:40}
+/* Right: notes */
+.notes{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
+.notes section{background:var(--pg-surface);border:1px solid var(--pg-line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.notes h2{font-family:var(--f-head);font-size:13px;margin:0;letter-spacing:.02em;text-transform:uppercase;color:var(--pg-muted);font-weight:600}
+.notes p,.notes li{margin:0;font-size:13px;line-height:1.5}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.chv{border-radius:8px;padding:8px 10px;border:1px solid transparent;opacity:.7}
+.chv.on{opacity:1;border-color:var(--pg-line);background:var(--pg-bg)}
+.chv b{font-family:var(--f-head);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--pg-accent)}
+.chv ul{margin-top:4px}
+.req{display:inline-block;font-family:var(--f-head);font-size:11px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--pg-accent-soft);color:var(--pg-accent);margin-right:4px}
+@media (max-width:1100px){.shell{grid-template-columns:240px minmax(0,1fr)}.notes{grid-column:1/-1;position:static;max-height:none;overflow:visible;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+@media (max-width:720px){.shell{grid-template-columns:minmax(0,1fr)}.stage{position:static}.journeys{position:static;flex-direction:row;overflow-x:auto;gap:8px;padding-bottom:4px}.journeys .label{display:none}.jtab{min-width:200px}.vtoggle{min-width:180px;margin-top:0;align-self:center}.reset{display:none}}
+
+/* ===== Borrowell current UI (inside phone) ===== */
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 46px;font:600 16px/1 -apple-system,"SF Pro Text",var(--b-font);z-index:30;pointer-events:none}
+.sb.light{color:#fff}.sb.dark{color:#000}
+.sb .icons{display:flex;gap:6px;align-items:center}
+.app{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:96px;scrollbar-width:none}
+.app::-webkit-scrollbar{display:none}
+.appbar{background:var(--b-navy);color:#fff;padding:62px 18px 18px;display:flex;align-items:center;gap:10px}
+.appbar .brand{font-weight:700;font-size:21px;flex:1}
+.circ{width:46px;height:46px;border-radius:50%;border:1.5px solid #5a6ad6;display:grid;place-items:center}
+.walletpill{height:46px;border-radius:24px;border:1.5px solid #5a6ad6;display:flex;align-items:center;gap:8px;padding:0 16px;font-weight:700;font-size:17px;position:relative}
+.walletpill .dot{position:absolute;top:8px;left:38px;width:9px;height:9px;border-radius:50%;background:#f0544f}
+.content{padding:20px 20px 0;display:flex;flex-direction:column;gap:20px}
+.card{background:var(--b-card);border-radius:20px;border:1px solid var(--b-line)}
+.scorecard{padding:22px 20px 0}
+.sc-top{display:flex;gap:16px;align-items:flex-start}
+.gauge{width:96px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gauge svg{display:block}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.down{background:var(--b-redbg);color:var(--b-redtext)}
+.pill.up{background:#e3f6ef;color:#0a7a58}
+.pill.flat{background:var(--b-chip);color:var(--b-body)}
+.sc-text{flex:1;min-width:0;padding-top:2px}
+.sc-text h3{margin:0;font-size:21px;font-weight:900;color:var(--b-head);line-height:1.2}
+.sc-text .status{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--b-body);margin-top:4px}
+.sc-text .upd{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--b-body);margin-top:6px}
+.info{width:18px;height:18px;border-radius:50%;border:1.4px solid currentColor;display:inline-grid;place-items:center;font-size:11px;font-weight:700;font-family:Georgia,serif;flex:none;color:var(--b-body)}
+button.info{color:var(--b-body)}
+.alert{margin-top:18px;background:var(--b-warn);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:15.5px;color:var(--b-head)}
+.why{margin-top:18px;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4;color:var(--b-head);background:#f5f6fb}
+.why.neg{background:#fdf2f2}
+.why .ico{flex:none;margin-top:1px}
+.why b{font-weight:700}
+.why .more{display:block;color:var(--b-body);font-size:13px;margin-top:3px}
+.cardlink{border-top:1px solid var(--b-line);margin:18px -20px 0;padding:16px 20px;text-align:center;color:var(--b-blue);font-weight:700;font-size:15px;letter-spacing:.12em;text-transform:uppercase;display:block;width:calc(100% + 40px)}
+.rate{padding:20px}
+.rate h4{margin:0;display:flex;gap:10px;align-items:center;font-size:19px;font-weight:700;color:#3a3a3a}
+.rate p{margin:8px 0 16px;font-size:15px;color:var(--b-body)}
+.rate .btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{height:54px;border-radius:28px;font-weight:700;font-size:15.5px;letter-spacing:.02em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.fill{background:var(--b-blue);color:#fff}
+.btn.line{border:2px solid var(--b-blue);color:var(--b-blue)}
+.promo{margin:20px;border-radius:18px;background:linear-gradient(120deg,#110a9c,#4b4de6);color:#fff;padding:20px;position:relative;overflow:hidden}
+.promo .tag{display:inline-block;background:#fff;color:var(--b-navy);font-size:11px;font-weight:700;letter-spacing:.12em;padding:4px 8px;border-radius:4px}
+.promo h5{font-size:28px;margin:12px 0 4px;font-weight:900}
+.promo p{margin:0;font-size:14px;opacity:.95;max-width:220px}
+.promo .coin{position:absolute;width:34px;height:34px;border-radius:50%;background:#f6b81c;box-shadow:inset 0 0 0 4px #f9cf55}
+/* current dashboard modules (screens 39–42) */
+.promo .stk{position:absolute;right:16px;top:18px;font-size:13px}
+.cond{margin:0 0 16px;text-align:center;font-size:14px;color:#4d4b4a;letter-spacing:.04em}
+.cprof{border:2px solid #2b2a8a;background:#e6e2f5;border-radius:20px;padding:20px;display:grid;grid-template-columns:1fr 90px;gap:10px;color:#2b2a8a}
+.cprof h4{margin:0 0 8px;font-size:21px;font-weight:900}
+.cprof p{margin:0 0 14px;font-size:16px;line-height:1.4}
+.cprof span{font-size:16px;letter-spacing:.04em}
+.cill{align-self:center;height:70px;border-radius:12px;background:linear-gradient(135deg,#f6b37a,#b28bf2)}
+.cart{display:block;width:96px;height:60px;border-radius:7px;position:relative;flex:none}
+.cart.big{width:220px;height:136px;margin:0 auto 14px;border-radius:12px}
+.cart i{position:absolute;left:12px;top:22px;width:18px;height:13px;border-radius:3px;background:rgba(255,255,255,.6)}
+.cpq{padding:20px}.cpq h4{margin:0 0 6px;font-size:20px;font-weight:700;color:#222}.cpq p{margin:0 0 16px;font-size:15px;color:var(--b-body);line-height:1.45}
+.cupd .r{display:flex;gap:12px;padding:18px 18px 16px;font-size:16px;line-height:1.4;color:#333}
+.cupd .pk{flex:none;width:28px;height:28px;border-radius:50%;background:#fde8ee;color:#d6336c;display:grid;place-items:center;font-weight:700;font-size:13px}
+.cl2{border-top:1px solid var(--b-line);padding:14px;text-align:center;color:var(--b-blue);font-weight:700;letter-spacing:.12em;font-size:15px}
+.cl2 b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e5484d;color:#fff;font-size:13px;letter-spacing:0;margin-left:6px}
+.chead{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.chead h3{margin:0;font-size:21px;font-weight:700;color:#222}.chead span{font-size:15px;color:#333}
+.clto{padding:18px}.clto .ends{display:inline-block;background:var(--b-redbg);color:var(--b-red);border-radius:999px;padding:5px 12px;font-size:13.5px;letter-spacing:.04em}
+.clto .row,.cmo .row{display:flex;gap:14px;align-items:center;margin-top:14px}
+.clto b,.cmo b{display:block;font-size:18px;font-weight:400;color:#222}
+.clto .row span{font-size:13.5px;letter-spacing:.06em;color:var(--b-body)}
+.clto .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center;margin-top:16px}
+.clto .lk{text-align:center;color:var(--b-blue);font-weight:700}
+.clto .btn{height:46px;font-size:14px}
+.cdots{display:flex;justify-content:center;gap:7px;margin-top:-8px}
+.cdots i{width:6px;height:6px;border-radius:50%;background:#c3cbf5}.cdots i.on{background:var(--b-blue)}
+.crec{padding:0}.crec h4{margin:0;padding:18px 18px 4px;font-size:19px;font-weight:700}.crec p{margin:0;padding:0 18px 14px;font-size:15px;color:var(--b-body)}
+.cmo{padding:18px}.cmo small{font-size:14px;color:var(--b-body);display:flex;align-items:center;gap:6px}
+.cmo .row span{font-size:15px;color:var(--b-body)}.cmo em{font-style:normal;color:#0b7f7c}
+.cmo .ex{background:#f3f4f8;border-radius:10px;padding:14px;margin:16px 0;font-size:15px}
+.cmo dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 16px;font-size:16px;letter-spacing:.05em}
+.cmo dt{color:#4d4b4a}.cmo dd{margin:0;font-weight:700;color:#222}
+.cexp{margin:4px 0 0;font-size:21px;font-weight:700;color:#222}
+.ctiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ct{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--b-line);border-radius:18px;padding:10px 12px;font-size:15.5px;color:#222}
+.ct i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#4d4b4a}
+.tbadge{position:absolute;top:-4px;right:22px;min-width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;font:700 12px/20px var(--b-font);text-align:center;padding:0 5px}
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:88px;background:#fff;border-top:1px solid var(--b-line);display:grid;grid-template-columns:repeat(5,1fr);padding:10px 4px 0;z-index:20}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;color:var(--b-tab)}
+.tabbar div.on{color:var(--b-blue)}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#111;z-index:21}
+/* overview */
+.ovbanner{background:#0c13a0;color:#fff;padding:62px 18px 14px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.35}
+.ovbanner span{flex:1}
+.ovbanner button{background:#ebedf2;color:#333;border-radius:4px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.ov{background:#fff;min-height:100%}
+.back{display:flex;align-items:center;gap:10px;color:var(--b-blue);font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:22px 20px 0}
+.ov h2{font-size:27px;font-weight:700;color:#3f3f3f;margin:20px 20px 0;line-height:1.2}
+.ov .meta{display:flex;justify-content:space-between;gap:12px;padding:14px 20px 16px;font-size:14px;color:var(--b-body);border-bottom:1px solid var(--b-line)}
+.bigscore{display:flex;align-items:flex-start;gap:14px;padding:22px 20px 0}
+.bigscore .num{font-size:72px;font-weight:700;line-height:.9;letter-spacing:-.02em;color:#222}
+.bigscore .lbl{font-size:19px;color:#222;padding-top:4px}
+.bigscore .lbl span{display:block;color:var(--b-body);margin-top:4px}
+.explain{margin:20px 20px 0;border-radius:16px;border:1px solid var(--b-line);box-shadow:0 2px 10px rgba(23,38,123,.06);overflow:hidden}
+.explain .hd{padding:16px 16px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.explain .hd h3{margin:0;font-size:18px;font-weight:900}
+.explain .hd small{font-size:12.5px;color:var(--b-body)}
+.chg{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:12px 16px;border-top:1px solid var(--b-line)}
+.chg:first-of-type{border-top:0}
+.chg .badge{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.chg .badge.neg{background:var(--b-redbg);color:var(--b-redtext)}
+.chg .badge.pos{background:#e3f6ef;color:#0a7a58}
+.chg .badge.neu{background:var(--b-chip);color:var(--b-body)}
+.chg .t{font-weight:700;font-size:15.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.chg .lead{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--b-redtext);background:var(--b-redbg);padding:2px 6px;border-radius:4px}
+.chg .v{font-size:13.5px;color:var(--b-body);margin-top:2px}
+.chg p{margin:4px 0 0;font-size:14px;color:var(--b-body);line-height:1.45}
+.chg .lnk{display:inline-block;margin-top:6px;color:var(--b-blue);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+.others{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--b-line);font-size:14.5px;color:var(--b-body)}
+.others ul{list-style:none;margin:0;padding:0 16px 10px;display:flex;flex-direction:column;gap:2px}
+.otherlist{list-style:none;margin:0;padding:0 16px 12px;font-size:14px;color:var(--b-body)}
+.otherlist li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--b-line)}
+.otherlist li:last-child{border-bottom:0}
+.tip{margin:0 16px 14px;background:#f2f5ff;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;color:var(--b-head)}
+.tip b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--b-blue);margin-bottom:2px}
+.bankq{display:flex;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--b-line);color:var(--b-blue);font-weight:700;font-size:14.5px;width:100%;text-align:left}
+.fb{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--b-line);font-size:14px;color:var(--b-body)}
+.fb .thumbs{display:flex;gap:8px}
+.fb .thumbs button{width:40px;height:34px;border-radius:17px;border:1.5px solid var(--b-line);display:grid;place-items:center;font-size:16px}
+.fb .thumbs button[aria-pressed="true"]{border-color:var(--b-blue);background:#eef1ff}
+.chart{padding:18px 20px 0}
+.chart .tt{display:flex;justify-content:flex-end;text-align:right;font-size:14px;color:var(--b-body);line-height:1.2}
+.chart .tt b{display:block;color:#222;font-size:19px}
+.ers{display:flex;align-items:center;gap:6px;padding:10px 20px 0;font-size:14.5px;color:var(--b-body)}
+.factors{padding:26px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.factors h3{margin:0 0 4px;font-size:27px;font-weight:700;color:#222}
+.fcard{border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);border:1px solid #f0f0f3}
+.fcard .r1{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 10px;font-weight:700;font-size:17px}
+.fcard .r1 span{display:flex;gap:8px;align-items:center}
+.fcard .chip{margin:0 16px 14px;border-radius:10px;background:var(--b-chip);padding:9px 12px;font-size:15px;display:flex;gap:8px;align-items:center}
+.fcard .chip.w{background:var(--b-warn)}
+.fcard .chip.r{background:var(--b-redbg);color:var(--b-redtext)}
+.fcard .vd{border-top:1px solid var(--b-line);padding:14px 16px;display:flex;justify-content:space-between;color:var(--b-blue);font-weight:700;letter-spacing:.12em;font-size:14px}
+.dt h2{display:flex;align-items:center;gap:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;margin:22px 20px 0}
+.stats div{padding-right:12px}
+.stats div+div{border-left:1px solid var(--b-line);padding-left:20px}
+.stats small{display:block;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--b-body)}
+.stats b{display:flex;align-items:center;gap:8px;font-size:26px;margin-top:12px;color:#222}
+.scale{display:grid;grid-template-columns:repeat(3,1fr);margin:22px 20px 0;border:1.5px solid #d8dae2;border-radius:6px;overflow:hidden}
+.scale span{text-align:center;padding:8px 4px;font-size:15px;color:#333;border-left:1.5px solid #d8dae2}
+.scale span:first-child{border-left:0}
+.scale span.g{background:#0b7f7c;color:#fff;font-weight:700}.scale span.f{background:#e3a008;color:#fff;font-weight:700}.scale span.n{background:#d52f36;color:#fff;font-weight:700}
+.scalelbl{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 20px 0;text-align:center;font-size:15px;color:var(--b-body)}
+.since{margin:18px 20px 0;border-radius:10px;padding:10px 12px;font-size:14.5px;display:flex;gap:10px;align-items:flex-start;background:#fdf2f2;color:var(--b-head)}
+.acct{margin:22px 20px 0;border:1.5px solid #e1e3ea;border-radius:8px;overflow:hidden}
+.acct .in{padding:18px}
+.acct h4{margin:0 0 12px;font-size:21px}
+.bar{height:10px;border-radius:5px;background:#e1e3ea;position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#0b7f7c}
+.bar i.hi{background:#e3a008}
+.bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:#4d4b4a}
+.acct .tot{display:flex;justify-content:space-between;margin-top:10px;font-size:14.5px;color:var(--b-body)}
+.acct .note{background:#f3f4f8;padding:14px 18px;font-size:15px;display:flex;gap:10px;line-height:1.45}
+.know{margin:24px 20px 28px;background:#f2f6ff;border:1.5px solid #cfe0ff;border-left:12px solid #cfe0ff;border-radius:10px;padding:18px 18px 18px 14px}
+.know h4{display:flex;align-items:center;gap:14px;margin:0 0 12px;font-size:21px}
+.know h4 span{width:40px;height:40px;border-radius:50%;background:#cfe0ff;display:grid;place-items:center}
+.know ul{margin:0;padding-left:20px;font-size:15.5px;line-height:1.5;color:#333;display:flex;flex-direction:column;gap:10px}
+.know a{display:block;margin-top:14px;color:var(--b-blue);text-decoration:underline;font-size:15.5px}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:58px;background:#fff;border-radius:20px 20px 0 0;z-index:51;transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:22px 24px 40px;scrollbar-width:none}
+.sheet:not(.on){visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+.sheet.on{transform:none}
+.sheet .x{position:absolute;right:18px;top:16px;width:40px;height:40px;display:grid;place-items:center}
+.sheet h3{font-family:var(--b-serif);font-weight:900;font-size:27px;line-height:1.25;margin:40px 0 14px;color:#222}
+.sheet p{font-size:15.5px;line-height:1.55;color:var(--b-body);margin:0 0 12px}
+.bureaus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 16px}
+.bureau{border-radius:12px;padding:12px;border:1px solid var(--b-line)}
+.bureau.me{border-color:var(--b-blue);background:#f2f5ff}
+.bureau small{display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--b-body)}
+.bureau b{display:block;font-size:17px;margin:2px 0}
+.bureau span{font-size:13px;color:var(--b-body);line-height:1.35;display:block}
+.sheet ol{margin:0 0 14px;padding-left:20px;font-size:15.5px;line-height:1.55;color:var(--b-body);display:flex;flex-direction:column;gap:6px}
+.sheet .dispute{border:1px solid var(--b-line);border-radius:14px;padding:14px;font-size:15px;color:var(--b-body);margin-top:6px}
+.sheet .dispute a{display:block;margin-top:6px;color:var(--b-blue);font-weight:700;text-decoration:underline}
+.newtag{position:absolute;z-index:45;font:600 10.5px/1 var(--f-ui);letter-spacing:.06em;text-transform:uppercase;background:#ff5a1f;color:#fff;padding:4px 6px;border-radius:5px;pointer-events:none;box-shadow:0 2px 6px rgba(255,90,31,.35)}
+@media (prefers-reduced-motion:reduce){.sheet,.scrim{transition:none}}
+
+/* ===== v2: same Borrowell tokens and type, new hierarchy ===== */
+.vtoggle button{font-size:12px;padding:7px 6px}
+.h2-hero{background:linear-gradient(180deg,#17267b 0%,#141f6b 100%);color:#fff;padding:56px 20px 40px;border-radius:0 0 28px 28px;display:flex;flex-direction:column;align-items:center;position:relative}
+.h2-top{width:100%;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.h2-hi{flex:1;font-size:22px;font-weight:900;letter-spacing:-.01em}
+.h2-ib{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;position:relative}
+.h2-ib svg{width:22px;height:22px}
+.h2-dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#f0544f;box-shadow:0 0 0 2px #17267b}
+.h2-gauge{width:216px;height:167px;margin-top:0}
+.h2-gauge svg{width:216px;height:167px}
+.h2-fill{stroke-dasharray:100;stroke-dashoffset:0}
+.h2-fill.anim{animation:h2draw 1.1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes h2draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.h2-mk.anim{animation:h2fade .3s 1s both}
+@keyframes h2fade{from{opacity:0}to{opacity:1}}
+.h2-mk.anim{animation-delay:.8s}
+.cm-scrim{position:absolute;inset:0;background:rgba(40,40,50,.45);z-index:60}
+.cm{position:absolute;left:18px;right:18px;top:150px;z-index:61;background:#fff;border-radius:12px;padding:22px 20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-family:var(--b-font);color:#3f3f3f}
+.cm h4{margin:0 40px 14px 0;font-size:20px;font-weight:700}
+.cm h5{margin:20px 0 10px;font-size:19px;font-weight:700}
+.cm p{margin:0 0 12px;font-size:15.5px;line-height:1.5;color:#4d4b4a}
+.cm a{color:var(--b-blue);font-weight:700;font-size:17px}
+.cm-x{position:absolute;right:16px;top:16px;width:36px;height:36px;display:grid;place-items:center}
+/* breakdown summary v2.1 */
+.sum2{background:#fff;border-radius:20px;border:1px solid #e6e8f2;padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px}
+.sum2 .lbl{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--b-body)}
+.sum2 .lbl button{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--b-blue)}
+.sum2 .main{display:flex;align-items:flex-end;gap:14px}
+.sum2 .num{font-size:56px;font-weight:900;line-height:.85;color:#222;letter-spacing:-.03em}
+.sum2 .side{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-bottom:2px}
+.sum2 .band{font-size:18px;font-weight:900;color:#0b7f5a}
+.sum2 .chg{font-size:14px;font-weight:700;display:flex;align-items:center;gap:4px}
+.sum2 .chg.down{color:var(--b-redtext)}.sum2 .chg.flat{color:var(--b-body);font-weight:400}
+.segbar{display:flex;gap:4px}
+.segbar span{flex:1;height:8px;border-radius:4px;background:#e4e7f1;position:relative}
+.segbar span.on{background:#1fb07f}
+.segbar span i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:#222;transform:translateX(-50%)}
+.seglbl{display:flex;justify-content:space-between;font-size:12px;color:#8a8f9c;margin-top:-6px}
+.sum2 .hrow{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--b-line);padding-top:12px;margin-top:4px;font-size:13.5px;color:var(--b-body)}
+.s-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.s-lead{display:flex;flex-direction:column;gap:6px}
+.s-eb{font-size:13.5px;color:var(--b-body)}
+.s-num{display:flex;align-items:baseline;gap:6px}
+.s-num .num{font-size:56px;font-weight:900;line-height:1;color:#222;letter-spacing:-.03em}
+.s-num .of{font-size:16px;color:#8a8f9c;font-weight:700}
+.s-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bandpill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:13px;background:#e3f6ef;color:#0b6b4c;font-size:14px;font-weight:700}
+.s-chg{font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.s-chg.down{color:var(--b-redtext)}.s-chg.flat{color:var(--b-body);font-weight:400}
+.s-info{width:32px;height:32px;border-radius:50%;border:1.5px solid #c9cde0;color:var(--b-body);display:grid;place-items:center;font:700 15px/1 Georgia,serif;flex:none}
+.sum2 .ch2{border:0;padding:0;border-radius:0;background:transparent}
+.sum2 .ch2 .rd{padding:0 0 6px}
+.h2-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;margin-top:14px}
+/* compact dashboard modules kept above the scroll */
+.more{display:flex;flex-direction:column;gap:12px;padding:14px 16px 0}
+.mrow{width:100%;display:grid;grid-template-columns:40px 1fr auto 10px;gap:12px;align-items:center;background:#fff;border-radius:16px;border:1px solid #e6e8f2;padding:12px 14px;text-align:left}
+.mrow .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#eef1ff;color:var(--b-blue)}
+.mrow b{display:block;font-size:15.5px;color:#222}
+.mrow span.s{font-size:13.5px;color:var(--b-body)}
+.mrow .badge{min-width:22px;height:22px;border-radius:11px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.spot{position:relative;background:linear-gradient(120deg,#110a9c,#4b4de6);color:#fff;border-radius:16px;padding:14px 44px 14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.spot small{grid-column:1/-1;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.spot b{font-size:16px}
+.spot span{font-size:13.5px;opacity:.9;grid-column:1}
+.spot .go{grid-row:2/4;grid-column:2;background:#fff;color:var(--b-navy);font-weight:700;font-size:13.5px;border-radius:18px;padding:8px 12px}
+.spot .dx{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.setup{background:#fff;border-radius:16px;border:1px solid #e6e8f2;overflow:hidden}
+.setup .sh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px 4px}
+.setup .sh b{font-size:16px}.setup .sh span{font-size:13px;color:var(--b-body)}
+.srow{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--b-line)}
+.srow:nth-child(2){border-top:0}
+.srow .ic2{width:36px;height:36px;border-radius:10px;background:#eef1ff;color:var(--b-blue);display:grid;place-items:center}
+.srow b{display:block;font-size:15px}.srow small{font-size:13px;color:var(--b-body)}
+.sbtn{height:34px;padding:0 14px;border-radius:17px;border:1.5px solid var(--b-blue);color:var(--b-blue);font-weight:700;font-size:14px}
+.osec header{display:flex;align-items:baseline;gap:8px;padding:6px 2px 8px}
+.osec h3{margin:0;font-size:18px;font-weight:900;flex:none}
+.osec .sp{font-size:12px;color:#8a8f9c;flex:1}
+.osec .all{color:var(--b-blue);font-weight:700;font-size:14.5px}
+.oscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.oscroll::-webkit-scrollbar{display:none}
+.oc{position:relative;flex:0 0 240px;scroll-snap-align:start;background:#fff;border-radius:16px;border:1px solid #e6e8f2;padding:14px;display:flex;flex-direction:column;gap:4px}
+.oc b{font-size:15.5px;color:#222;margin-top:6px}
+.oc .operk{font-size:14px;color:#333}
+.oc .ometa{font-size:12.5px;color:var(--b-body)}
+.oc .ometa em{font-style:normal;color:#0b7f5a;font-weight:700}
+.oc .ofoot{margin-top:6px;font-size:11.5px;color:#8a8f9c}
+.oc .oart{width:84px;height:52px;border-radius:7px;position:relative;margin-top:8px}
+.oc .oart i{position:absolute;left:9px;top:16px;width:14px;height:10px;border-radius:2px;background:rgba(255,255,255,.65)}
+.otag{align-self:flex-start;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px}
+.otag.pre{background:#e0f3f2;color:#0b6b68}.otag.time{background:var(--b-redbg);color:var(--b-redtext)}.otag.odds{background:#eef1ff;color:var(--b-blue)}
+.odx{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:#f3f4f8;display:grid;place-items:center}
+.more-oc{justify-content:center;background:#f5f6fb}
+.more-oc .obtn{margin-top:8px;align-self:flex-start;color:var(--b-blue);font-weight:700;font-size:14.5px}
+.cats{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cat{flex:none;height:34px;padding:0 14px;border-radius:17px;background:#fff;border:1px solid #e1e4ee;font-size:14px;color:#222}
+.cat[aria-pressed="true"]{background:var(--b-navy);border-color:var(--b-navy);color:#fff;font-weight:700}
+.osec .cats{margin-bottom:10px}
+.mrow.quiet{background:transparent;border-color:transparent}
+/* about-your-score sheet */
+.ab h6{margin:20px 0 10px;font:900 13px/1 var(--b-font);letter-spacing:.08em;text-transform:uppercase;color:var(--b-body)}
+.ab .src{background:#f5f6fb;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;color:#333}
+.bands{display:flex;flex-direction:column;border:1px solid var(--b-line);border-radius:12px;overflow:hidden}
+.bands div{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:10px 14px;font-size:15px;border-top:1px solid var(--b-line)}
+.bands div:first-child{border-top:0}
+.bands div i{width:14px;height:6px;border-radius:3px;background:#e4e7f1}
+.bands div.on{background:#eefaf4;font-weight:700}
+.bands div.on i,.bands div.below i{background:#1fb07f}
+.bands div em{font-style:normal;font-size:12px;font-weight:700;color:#0b7f5a;background:#d8f3e6;border-radius:999px;padding:2px 8px;margin-left:8px}
+.imp-grp{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.imp-grp>b{font-size:13.5px;display:flex;align-items:center;gap:6px}
+.imp-grp>b i{width:8px;height:8px;border-radius:50%}
+.fac{display:grid;grid-template-columns:32px 1fr;gap:10px;font-size:14.5px;line-height:1.4;color:var(--b-body)}
+.fac .fi{width:32px;height:32px;border-radius:10px;background:var(--b-chip);color:#4d4b4a;display:grid;place-items:center}
+.fac strong{display:block;color:#222;font-size:15px}
+.ab .note{font-size:13px;color:#8a8f9c;margin:4px 0 0}
+.ab .bank{width:100%;margin-top:18px;display:flex;align-items:center;gap:10px;border:1px solid var(--b-line);border-radius:14px;padding:14px;text-align:left;font-size:15.5px;color:#222}
+.ab .bank .q{width:28px;height:28px;border-radius:50%;background:#eef1ff;color:var(--b-blue);display:grid;place-items:center;font:700 14px/1 Georgia,serif;flex:none}
+.sheet .back2{display:flex;align-items:center;gap:6px;color:var(--b-blue);font-size:16px;margin-top:6px}
+.h2-chip.down{background:rgba(255,130,130,.16);color:#ffc2c2}
+.h2-chip.flat{background:rgba(255,255,255,.12);color:#dfe4ff}
+.h2-chip span{font-weight:400;opacity:.85}
+.h2-src{margin-top:8px;color:rgba(255,255,255,.72);font-size:13.5px;display:flex;align-items:center;gap:6px}
+.h2-i{width:16px;height:16px;border-radius:50%;border:1.3px solid currentColor;display:inline-grid;place-items:center;font:700 10px/1 Georgia,serif}
+.h2-card{margin:-24px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;box-shadow:0 8px 24px rgba(23,38,123,.12);overflow:hidden}
+.h2-card .hd{display:flex;justify-content:space-between;align-items:baseline;padding:16px 18px 4px}
+.h2-card .hd h3{margin:0;font-size:18px;font-weight:900}
+.h2-card .hd small{font-size:13px;color:var(--b-body)}
+.r2{width:100%;display:grid;grid-template-columns:40px 1fr 14px;gap:12px;align-items:center;text-align:left;padding:12px 18px;border-top:1px solid var(--b-line)}
+.r2:first-child{border-top:0}
+.r2:active{background:#f6f7fb}
+.r2-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.r2-ic.hi{background:var(--b-redbg);color:var(--b-redtext)}
+.r2-ic.lo{background:var(--b-chip);color:var(--b-body)}
+.r2-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.r2-eb{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.r2-eb.hi{color:var(--b-redtext)}.r2-eb.lo{color:#8a8f9c}
+.r2-tx b{font-size:16px;color:#222}
+.r2-tx>span:not(.r2-eb){font-size:14px;color:var(--b-body)}
+.mb{height:6px;border-radius:3px;background:#e7e9f0;position:relative;margin-top:7px;max-width:200px}
+.mb i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:#0b7f7c}
+.mb i.hi{background:#e3a008}
+.mb em{position:absolute;left:30%;top:-3px;bottom:-3px;width:2px;background:#4d4b4a;border-radius:1px}
+.msg{display:flex;gap:12px;padding:14px 18px 16px;font-size:15px;line-height:1.45;color:var(--b-head)}
+.msg .ok{flex:none;width:28px;height:28px;border-radius:50%;background:#e3f6ef;color:#0a7a58;display:grid;place-items:center}
+.ftr{width:100%;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-top:1px solid var(--b-line);color:var(--b-blue);font-weight:700;font-size:15px}
+.callout{margin:0 18px 14px;border-radius:12px;background:#fdf2f2;padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--b-head)}
+.callout button{display:block;margin-top:6px;color:var(--b-blue);font-weight:700}
+.below{padding:20px 16px 0;display:flex;flex-direction:column;gap:20px}
+/* breakdown */
+.n2{position:sticky;top:0;z-index:10;background:rgba(237,240,255,.94);backdrop-filter:blur(8px);padding:54px 12px 10px;display:grid;grid-template-columns:90px 1fr 90px;align-items:center}
+.n2 button{display:flex;align-items:center;gap:2px;color:var(--b-blue);font-size:17px}
+.n2 b{text-align:center;font-size:17px}
+.b2{padding:6px 16px 28px;display:flex;flex-direction:column;gap:22px}
+.b2-sum{display:flex;flex-direction:column;gap:8px;padding:4px 4px 0}
+.b2-sum .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.b2-num{font-size:44px;font-weight:900;line-height:1;color:#222;letter-spacing:-.02em}
+.b2-band{font-size:18px;font-weight:700;color:#222}
+.b2-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:4px 10px;font-size:13.5px;font-weight:700}
+.b2-chip.down{background:var(--b-redbg);color:var(--b-redtext)}.b2-chip.flat{background:#e1e5f5;color:var(--b-body)}
+.b2-src{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--b-body)}
+.sec{display:flex;flex-direction:column;gap:10px}
+.sec>header{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
+.sec h3{margin:0;font-size:19px;font-weight:900;color:#222}
+.sec header small{font-size:13px;color:var(--b-body)}
+.grp{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e6e8f2}
+.u2{width:100%;display:grid;grid-template-columns:28px 1fr auto 14px;gap:12px;align-items:center;padding:13px 16px;border-top:1px solid var(--b-line);text-align:left;font-size:15.5px}
+.u2:first-child{border-top:0}
+.u2 .ck{width:28px;height:28px;border-radius:50%;background:#e3f6ef;color:#0a7a58;display:grid;place-items:center}
+.u2 .val{color:var(--b-body);font-size:15px}
+.tip2{background:#f2f6ff;border:1px solid #d6e3ff;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:36px 1fr;gap:12px;font-size:15px;line-height:1.45}
+.tip2 .bulb{width:36px;height:36px;border-radius:50%;background:#d6e3ff;display:grid;place-items:center}
+.tip2 b{display:block;margin-bottom:2px}
+.seg{display:inline-flex;background:#e1e5f5;border-radius:9px;padding:2px}
+.seg button{padding:5px 11px;border-radius:7px;font-size:13px;font-weight:700;color:var(--b-body)}
+.seg button[aria-pressed="true"]{background:#fff;color:#222;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ch2{background:#fff;border-radius:16px;border:1px solid #e6e8f2;padding:12px 12px 8px;touch-action:none}
+.ch2 .rd{display:flex;justify-content:space-between;font-size:13.5px;color:var(--b-body);padding:2px 4px 6px}
+.ch2 .rd b{color:#222;font-size:16px}
+.qr{width:100%;display:flex;gap:10px;align-items:center;padding:14px 16px;text-align:left;font-size:15.5px;color:#222;border-top:1px solid var(--b-line)}
+.qr:first-child{border-top:0}
+.qr .q{width:28px;height:28px;border-radius:50%;background:#eef1ff;color:var(--b-blue);display:grid;place-items:center;font:700 14px/1 Georgia,serif;flex:none}
+.qr span.t{flex:1}
+.fb2{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-size:15px;color:var(--b-body);border-top:1px solid var(--b-line)}
+.fb2 .thumbs{display:flex;gap:8px}
+.fb2 .thumbs button{width:44px;height:36px;border-radius:18px;border:1.5px solid var(--b-line);display:grid;place-items:center;font-size:16px;background:#fff}
+.fb2 .thumbs button[aria-pressed="true"]{border-color:var(--b-blue);background:#eef1ff}
+/* detail v2 */
+.d2hero{background:#fff;border-radius:20px;border:1px solid #e6e8f2;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px}
+.d2hero small{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--b-body);font-weight:700}
+.d2hero .vrow{display:flex;align-items:center;gap:12px}
+.d2hero .v{font-size:48px;font-weight:900;line-height:1;color:#222;letter-spacing:-.02em}
+.st{display:inline-flex;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700}
+.st.g{background:#e0f3f2;color:#0b6b68}.st.f{background:#fdf1d7;color:#8a5a00}.st.n{background:var(--b-redbg);color:var(--b-redtext)}
+.d2hero .imp{font-size:14.5px;color:var(--b-body)}
+.d2hero .chg2{margin-top:6px;display:flex;gap:8px;align-items:flex-start;font-size:14.5px;color:var(--b-redtext);background:#fdf2f2;border-radius:10px;padding:9px 11px}
+.zone{margin-top:14px}
+.zone .tr{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.zone .tr span:nth-child(1){background:#bfe5e3}.zone .tr span:nth-child(2){background:#f8dfa6}.zone .tr span:nth-child(3){background:#f3c0c2}
+.zone .mk{position:relative;height:18px}
+.zone .mk i{position:absolute;top:2px;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:9px solid #222}
+.zone .lb{display:flex;font-size:12.5px;color:var(--b-body)}
+.zone .lb span{text-align:center}
+.zone .lb b{display:block;color:#222;font-size:13px}
+.card2{width:100%;display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:13px 16px;border-top:1px solid var(--b-line);font-size:15.5px;text-align:left}
+.card2:first-child{border-top:0}
+.card2 .mb{grid-column:1/-1;max-width:none;margin-top:4px}
+.card2 small{grid-column:1/-1;font-size:13px;color:var(--b-body)}
+.acnote{font-size:13.5px;color:#5d6270;line-height:1.45;margin:10px 4px 0}
+.gap{background:#fff8e6;border:1px solid #f5e1ad;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.45;color:var(--b-head)}
+.know2{background:#fff;border-radius:16px;border:1px solid #e6e8f2;padding:14px 16px}
+.know2 h4{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center}
+.know2 ul{margin:0;padding-left:18px;font-size:15px;line-height:1.5;color:#333;display:flex;flex-direction:column;gap:6px}
+.know2 a{display:inline-block;margin-top:10px;color:var(--b-blue);font-weight:700;font-size:14.5px}
+.acts{display:flex;flex-direction:column;gap:10px}
+.btn2{height:50px;border-radius:26px;font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center}
+.btn2.fill{background:var(--b-blue);color:#fff}.btn2.line{border:2px solid var(--b-blue);color:var(--b-blue)}
+.reasons{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:12px}
+.reasons li{display:grid;grid-template-columns:32px 1fr;gap:12px;font-size:15.5px;line-height:1.45;color:var(--b-body)}
+.reasons li b{color:#222;display:block}
+.reasons .n{width:32px;height:32px;border-radius:10px;background:#eef1ff;color:var(--b-blue);display:grid;place-items:center;font-weight:900}
+</style>
+
+<div class="topline">
+  <h1>Score Change Explainer</h1>
+</div>
+
+<div class="shell">
+  <nav class="journeys" aria-label="Pages">
+    <div class="vtoggle" role="group" aria-label="Version" style="margin:0 0 10px">
+      <button id="vBefore" aria-pressed="false">Current app</button>
+      <button id="vV2" aria-pressed="true">v2</button>
+    </div>
+    <p class="label">Pages · Maya’s score dropped 14 points</p>
+    <div id="jlist" role="tablist" aria-orientation="vertical" style="display:contents"></div>
+    <button class="reset" id="restart">Reset this page</button>
+    <p class="label" id="slabel" style="margin-top:18px">Other states · proposed design only</p>
+    <div id="slist" style="display:contents"></div>
+  </nav>
+
+  <main class="stage">
+    <div class="stepnote" id="stepnote"></div>
+    <div class="device-wrap" id="dwrap"><div class="device"><div class="screen" id="screen"></div></div></div>
+  </main>
+
+  <aside class="notes" id="notes" aria-live="polite"></aside>
+</div>
+
+<script>
+const ICON={
+ gift:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/></svg>',
+ wallet:'<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#fff" stroke-width="1.8"><rect x="1.5" y="3" width="21" height="17" rx="3"/><path d="M1.5 8h21M16 12h8v5h-8a2.5 2.5 0 0 1 0-5z"/></svg>',
+ gear:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+ pulse:'<svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="#4d4b4a" stroke-width="1.6"><path d="M1 8h4l2-6 4 12 2-6h6"/></svg>',
+ warn:'<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9.5" fill="none" stroke="#e8a800" stroke-width="1.6"/><path d="M11 6v6" stroke="#e8a800" stroke-width="1.8" stroke-linecap="round"/><circle cx="11" cy="15.3" r="1.1" fill="#e8a800"/></svg>',
+ arrowDown:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.8"/><path d="M8 4.5v7M5 8.6 8 11.5l3-2.9"/></svg>',
+ arrowUp:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6.8"/><path d="M8 11.5v-7M5 7.4 8 4.5l3 2.9"/></svg>',
+ card:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+ search:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+ clock:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ cloud:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/><path d="m4 4 16 16"/></svg>',
+ star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+ chev:'<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#304fff" stroke-width="2"><path d="m2 2 8 8-8 8"/></svg>',
+ back:'<svg width="22" height="18" viewBox="0 0 22 18" fill="none" stroke="#304fff" stroke-width="2"><path d="M21 9H2M9 1 1 9l8 8"/></svg>',
+ x:'<svg width="22" height="22" viewBox="0 0 22 22" stroke="#222" stroke-width="2.2"><path d="m3 3 16 16M19 3 3 19"/></svg>',
+ chat:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3a3a3a" stroke-width="1.8"><rect x="3" y="3" width="18" height="14" rx="3"/><path d="M8 21l3-4M9 9h.01M15 9h.01M9 12.5c1.5 1.5 4.5 1.5 6 0"/></svg>',
+ down:'<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 5 5 5 5-5"/></svg>'
+};
+/* Dashboard tab: outline of Borrowell's "B" mark (two stacked D-shapes overlapping in an ellipse), traced from the public logo */
+const TABS=[['Dashboard','<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M6 2.5h9.5a9.5 9.5 0 0 1 9.5 9.5c0 3.3-4.3 6-9.5 6S6 15.3 6 12z"/><path d="M6 27.5h9.5a9.5 9.5 0 0 0 9.5-9.5c0-3.3-4.3-6-9.5-6S6 14.7 6 18z"/></svg>'],['Report','<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="24" height="24" rx="2"/><path d="M9 22v-5M15 22V9M21 22v-8"/></svg>'],['Loans','<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="15" cy="15" r="12"/><path d="M18.5 10.5c-1-1.2-2.3-1.6-3.5-1.6-2 0-3.5 1-3.5 2.7 0 3.8 7.2 2 7.2 5.9 0 1.7-1.6 2.8-3.7 2.8-1.6 0-3-.6-3.8-1.8M15 6.5v2.4M15 21.1v2.4"/></svg>'],['Cards','<svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="6" width="26" height="18" rx="2"/><path d="M2 12h26M8 19h5M16 19h5"/></svg>'],['Recommend',ICON.star.replace('width="18" height="18"','width="30" height="30"').replace('stroke-width="2"','stroke-width="1.5"')]];
+
+/* ---------- Invented persona data (Maya) ---------- */
+const BASE_FACTORS={missed:['Missed payments','0','No missed payments'],util:['Credit utilization','6%','No change'],derog:['Derogatory marks','0','No derogatory marks'],age:['Avg. credit age','4 yrs 2 mos','No change to credit age'],accounts:['Total accounts','5','No new accounts'],inq:['Hard inquiries','0','No new credit inquiries']};
+const STATES={
+ dropped:{score:759,band:'Very good',status:'Your score is very good',delta:-14,hist:[771,771,775,775,774,771,771,759],
+   changes:[
+    {key:'util',dir:'neg',title:'Credit usage went up to 34%',value:'6% → 34% of your total limit',lead:true,
+     body:'Your balances are higher compared with your limits. Usage above 30% often lowers scores.',link:'VIEW BALANCES'},
+    {key:'inq',dir:'neg',title:'Northline Bank checked your credit',value:'0 → 1 hard inquiry · Nov 12',
+     body:'A lender checks your credit when you apply. The effect is usually small and short-term.',link:'VIEW INQUIRIES'}],
+   tip:'Paying your card before the statement date lowers the balance that gets reported.',
+   factors:{util:['Credit utilization','34%','Increased by 28%','w'],inq:['Hard inquiries','1','1 new inquiry','w']},
+   dashRow:'<b>Most likely:</b> your credit usage went up to 34%.<span class="more">+1 more change · Northline Bank checked your credit</span>',
+   link:'See why your score moved',linkTo:'overview'},
+ steady:{score:771,band:'Excellent',status:'Your score is excellent',delta:0,hist:[770,771,771,771,774,771,771,771],
+   changes:[],factors:{},dashRow:'No change since Nov 13. Small moves week to week are normal.',link:'View your credit factors',linkTo:'overview',
+   ovIntro:'Your score held steady this week. None of your credit factors changed.'},
+ factorOnly:{score:771,band:'Excellent',status:'Your score is excellent',delta:0,hist:[771,772,771,771,774,771,771,771],
+   changes:[{key:'util',dir:'neu',title:'Credit usage went up to 6%',value:'4% → 6% of your total limit',
+     body:'Your score held steady. Not every change moves your score, and usage under 30% tends to have little effect.'}],
+   factors:{util:['Credit utilization','6%','Increased by 2%','w']},
+   dashRow:'Credit usage went up 2%, but your score held steady. Not every change moves your score.',link:'See what changed',linkTo:'overview'},
+ big:{score:732,band:'Good',status:'Your score is good',delta:-41,hist:[771,771,772,774,771,771,771,732],
+   changes:[{key:'missed',dir:'neg',title:'A late payment was reported',value:'Northline Visa · 30+ days late · reported Nov 15',lead:true,
+     body:'Payments 30 or more days late can lower scores more than any other factor.',link:'REVIEW THIS ACCOUNT'}],
+   tip:'Don’t recognize this? You can file a dispute with Equifax. Borrowell can’t change your report, but Equifax can.',
+   factors:{missed:['Missed payments','1','1 new late payment','r']},
+   dashRow:'<b>Most likely:</b> a late payment was reported on Northline Visa.<span class="more">Check your report for anything you don’t recognize.</span>',
+   link:'See why your score moved',linkTo:'overview'},
+ unavailable:{score:null,band:'',status:'Score unavailable this week',delta:null,
+   dashRow:'We couldn’t get your score from Equifax this week. <b>This doesn’t mean your credit changed.</b><span class="more">We’ll try again on Nov 27.</span>',link:'Contact support',linkTo:null},
+ up:{score:768,band:'Excellent',status:'Your score is excellent',delta:9,hist:[756,757,759,758,759,760,759,768],
+   changes:[{key:'util',dir:'pos',title:'Credit usage went down to 6%',value:'21% → 6% of your total limit',body:'Lower balances compared with your limits usually help.'}],
+   factors:{util:['Credit utilization','6%','Decreased by 15%','']},dashRow:'Credit usage went down to 6%.',link:'See why your score moved',linkTo:'overview'},
+ multi:{score:752,band:'Very good',status:'Your score is very good',delta:-7,hist:[758,759,760,759,759,760,759,752],
+   changes:[{key:'util',dir:'neu',title:'Credit usage went up to 24%',value:'18% → 24% of your total limit',body:''},{key:'accounts',dir:'neu',title:'A new account was opened',value:'Harbour Visa · Nov 9',body:''},{key:'inq',dir:'neu',title:'Harbour Bank checked your credit',value:'Nov 8',body:''}],
+   factors:{util:['Credit utilization','24%','Increased by 6%','w'],accounts:['Total accounts','6','1 new account','w'],inq:['Hard inquiries','1','1 new inquiry','w']},
+   dashRow:'Several things changed at once.',link:'See what changed',linkTo:'overview'},
+ first:{score:702,band:'Good',status:'Your score is good',delta:null,
+   dashRow:'This is your first score. We’ll explain any changes after your next update on Nov 27.',link:'Learn what shapes your score',linkTo:'overview',
+   ovIntro:'This is your first score, so there’s nothing to compare yet. Here’s what shapes it today.'}
+};
+
+/* ---------- Journeys ---------- */
+const J=[
+ {id:'dropped',t:'Score dropped: find out why',d:'Main path. Dashboard → overview → bank sheet.',state:'dropped',before:true,
+  steps:{dash:'Tap “See why your score moved” under the score.',overview:'The causes now sit above the chart. Try “Why is my bank’s score different?”',sheet:'Close the sheet with ×.'},
+  notes:{what:'Maya’s score fell 14 points. The app already knew why (credit usage and a new inquiry) but showed the two facts in separate places. The explainer ties them together, right under the number.',
+   reqs:[['R1','“What changed” row on the dashboard score card'],['R2','“Why your score moved” at the top of the overview'],['R3','Bank-score sheet'],['R5','Was this helpful?'],['R7','One educational tip']],
+   ev:['~66 verified negative reviews about score mismatches and unexplained moves (Nov 2023 – Nov 2026)','Heuristic H1: change and cause shown apart (screens 01, 32–33)','Benchmark P4: Credit Karma puts the insight right under the score']}},
+ {id:'bank',t:'“How does my score work?”',d:'v2: tap the ⓘ under the score, then “Seeing a different score at your bank?”',state:'steady',before:true,startSheet:false,
+  steps:{dash:'Tap the ⓘ next to “Your score is excellent”.',sheet:'This sheet is also reachable from the overview and the Report footer.',overview:'Tap the ⓘ next to “Score calculated using ERS 2.0”.'},
+  notes:{what:'Members compare Borrowell’s Equifax score with the TransUnion score at their bank and assume one is wrong. Today this ⓘ opens a score-range modal (screen 38). Its second section says the score “may not be the same score used by third parties”, which is accurate but legal-toned, and it never names TransUnion or says a gap is normal. Switch to “Current app” to compare.',
+   reqs:[['R3a','“How your score works” sheet on the score ⓘ: source, ranges, what goes into it'],['R3','“Why your bank’s score may be different”, now reached from that sheet and from the breakdown'],['R4','No change state on the dashboard']],
+   ev:['“Score 40 points below TD/TransUnion” (App Store, Nov 2024)','“equifax score only, beware” (App Store, Jun 2026)','Heuristic H5: source in small grey text, explanation only in legal wording (screens 07, 32, 38)']}},
+ {id:'big',t:'Big drop (41 points)',d:'Lead with the cause and a safety check.',state:'big',before:true,
+  steps:{dash:'A big drop gets a red row and a “check your report” prompt.',overview:'The explanation points to the dispute path if the late payment is wrong.',sheet:'Close the sheet with ×.'},
+  notes:{what:'For drops of 30+ points the explainer leads with the most likely cause and adds a safety check, because reviews describe panic and suspected fraud after big drops.',
+   reqs:[['R4','Big-drop edge state'],['R2','Single-cause explanation'],['R7','Dispute guidance as the next step']],
+   ev:['Reviews: unexplained drops of 36–171 points (Trustpilot, 2023–2026)','Existing dispute card already says Borrowell can’t change bureau data (screen 09)']}},
+ {id:'steady',t:'Score held steady',d:'No change, and the app says so.',state:'steady',before:true,
+  steps:{dash:'No change gets a calm grey pill and a reassuring line.',overview:'With nothing to explain, the section says so in one line.'},
+  notes:{what:'When nothing changed, the row reassures instead of staying silent. Small moves are normal.',
+   reqs:[['R4','No-change state']],ev:['Reviews mention alarm from alerts and moves without explanation']}},
+ {id:'factorOnly',t:'Factor changed, score didn’t',d:'A change that didn’t move the score.',state:'factorOnly',before:true,
+  steps:{dash:'Usage went up 2%, but the score held. The row explains both.',overview:'Neutral styling: this change isn’t a problem.'},
+  notes:{what:'Today a yellow “Utilization increased” alert sits next to an unchanged score, which reads like a warning. The explainer says plainly that not every change moves the score.',
+   reqs:[['R4','Factor-changed, score-held state']],ev:['Screen 01 shows “Utilization increased by 2%” in a warning style next to a −1 point change']}},
+ {id:'unavailable',t:'Score unavailable',d:'When Equifax doesn’t return a score.',state:'unavailable',before:false,
+  steps:{dash:'No “0”: the app explains what happened and when it will retry.'},
+  notes:{what:'Instead of showing 0, the card explains that the score couldn’t be fetched, that this doesn’t mean the member’s credit changed, and when it will try again.',
+   reqs:[['R4','Unavailable state']],ev:['“went down from 760+ to 0 overnight” (App Store, Oct 2026)','“Shows 0 credit score always” (PissedConsumer, Apr 2025)']}},
+ {id:'up',t:'Score went up',d:'Good news is explained too.',state:'up',before:false,
+  steps:{dash:'An increase gets the same explanation as a drop.'},
+  notes:{what:'When the score rises, the app names the likely reason, so members learn what helped and can repeat it.',
+   reqs:[['R11','Score-up state']],ev:['Every earlier journey was a drop or a hold; reviewers asked what a good week looks like']}},
+ {id:'multi',t:'Several things changed',d:'When causes can’t be ranked.',state:'multi',before:false,
+  steps:{dash:'With several changes at once, the app lists facts instead of guessing a cause.'},
+  notes:{what:'Equifax doesn’t publish how ERS 2.0 weighs each factor. When several things change together, the app lists what changed on the report and does not claim which one moved the score.',
+   reqs:[['R8','Facts-only fallback when causes can’t be ranked']],ev:['Ranking is a hypothesis until Borrowell’s data team validates it (PRD 01 open question)']}},
+ {id:'first',t:'First score',d:'Nothing to compare yet.',state:'first',before:true,
+  steps:{dash:'A new member sees when explanations will start.',overview:'Factors are shown as a baseline.'},
+  notes:{what:'New members get their first score with no history. The row sets expectations for the next update instead of showing an empty change.',
+   reqs:[['R4','First-score state']],ev:['Supports newcomers with thin files (persona in PRD 02)']}}
+];
+
+/* ---------- State ---------- */
+const S={j:0,v:'v2',screen:'dash',sheet:false,open:false,fb:{},range:'6M',anim:{}};
+/* ---------- Pages (left nav) ----------
+   The left nav lists pages, not tasks. Every page is shown for one scenario we have real screenshots for
+   (score dropped). "Current app" only appears where the live screen was captured, so nothing about the
+   current app is assumed. Edge states are listed separately and only exist in the proposed versions. */
+const PAGES=[
+ {id:'home',t:'Home',d:'Score, what changed, and the rest of the dashboard',vers:['before','after','v2'],shots:'01–04, 39–42',
+  reqs:[['R1','“What changed” on the score'],['R4','Edge states (see Other states)']],
+  ch:{before:['All 11 sections, in the order captured on 21 Nov 2026 (screens 01 and 39–42): score card, feedback, $25 reward, profile, pre-qualified offer, updates, limited-time offers, recommendations, notifications, more offers, explore','Product names are invented. “Great credit score” for a Very good score is assumed; the capture showed “fantastic” for an Excellent score'],
+      after:['Adds a “what changed” line inside the score card, naming the likely reason','Replaces the yellow utilization alert, which sat apart from the drop','Link becomes “See why your score moved”','The rest of the dashboard is unchanged'],
+      v2:['Score moves out of the card into a full-width navy hero','Segmented green meter on the 300–900 scale, with breaks at the band boundaries','Change and source line under the number; the ⓘ explains how the score works','“What changed” card, with changes ranked by Borrowell’s impact labels','“Hi, Maya” replaces the “Borrowell” wordmark','All 11 dashboard modules kept, regrouped: updates row, setup checklist, one offer carousel with filters, feedback row']}},
+ {id:'breakdown',t:'Score breakdown',d:'Opens from “View your credit factors”',vers:['before','after','v2'],shots:'32–34',
+  reqs:[['R2','Why your score moved, at the top'],['R5','Was this helpful?'],['R7','One tip']],
+  ch:{after:['Adds “Why your score moved” above the chart, with likely causes ranked','Unchanged factors collapse into one row','Adds a tip, the bank-score link and a feedback control'],
+      v2:['A standard back bar replaces “Back to dashboard” and the sticky offers banner','Score card: one large number, a band pill with the change, then the history chart and its range control','“What moved your score”, with High and Low impact labels','Tip, then unchanged factors as one list with green checks','Bank-score question and feedback at the end']}},
+ {id:'detail',t:'Factor detail · Credit usage',d:'Opens from a factor’s View details',vers:['before','after','v2'],shots:'35–37',
+  reqs:[['R2','Change carried into the detail']],
+  ch:{after:['Adds a “Changed since Nov 13” line at the top','Everything else as today'],
+      v2:['Plain name first (“Credit usage”), with the bureau term beside it','Value and status chip first, then its impact','A zone bar with a marker replaces the Good / Fair / Needs work boxes, which looked like tabs','Balance per card, and the gap to 30% as a dollar amount','“What to know” trimmed to two points']}},
+ {id:'about',t:'Score info (ⓘ)',d:'What opens from the ⓘ next to the score',vers:['before','v2'],shots:'38',
+  reqs:[['R3a','How your score works']],
+  ch:{before:['Today: a centred modal with the score range and a legal paragraph about ERS 2.0'],
+      v2:['Same ⓘ, new content: where the score comes from, the five ranges with “You’re here”, and what goes into it, grouped by impact','Ends with “Seeing a different score at your bank?”, which opens the bank-score explanation']}},
+ {id:'alert',t:'Score alert',d:'The notification that starts the journey',vers:['v2'],shots:'none (alerts not captured)',
+  reqs:[['R6','Alert names the likely reason (now P0)']],
+  ch:{v2:['New: the push notification uses the same likely reason as Home','Reviews describe alarm from alerts that named no reason, sent at night']}},
+ {id:'wrong',t:'Something doesn’t look right',d:'When the data itself may be wrong',vers:['v2'],shots:'09–10 (dispute card)',
+  reqs:[['R9','First-class “Something doesn’t look right?”']],
+  ch:{v2:['New: reachable from Home and the breakdown','Three choices: dispute with Equifax, tell Borrowell, report possible fraud']}},
+ {id:'bank',t:'Why bank scores differ',d:'Equifax vs TransUnion',vers:['v2'],shots:'38',
+  reqs:[['R3','Bank-score explanation']],
+  ch:{
+      after:['A sheet from the score ⓘ: two bureaus, four short points and a dispute link'],
+      v2:['New page: the current app has no dedicated explanation, only one legal sentence in the score-range modal (screen 38)','Check your bank’s number: type the bank’s score and get a plain read on the gap','Opens from “Seeing a different score at your bank?” on the score info sheet, and from the end of the breakdown','A picture of the two bureaus, three reasons with bold lead-ins, then “Which one do lenders use?”']}}
+];
+const OTHER_STATES=['up','multi','steady','factorOnly','big','unavailable','first'];
+S.page='home';S.state='dropped';
+function pageOf(){return PAGES.find(p=>p.id===S.page)}
+function jr(){
+  const base=J.find(x=>x.state===S.state&&x.id!=='bank')||J[0];
+  return Object.assign({},base,{id:S.page+'-'+S.state,state:S.state});
+}
+function versAvail(){return S.state==='dropped'?pageOf().vers.filter(v=>v!=='after'):['v2']}
+function applyPage(){
+  const p=S.page,v=S.v;
+  S.sheet=false;S.modal=false;S.open=false;S.fromAbout=false;
+  if(p==='alert'){S.screen='alert';return}
+  if(p==='wrong'){S.screen='dash';S.sheet=true;S.sheetType='wrong';return}
+  if(p==='home'){S.screen='dash'}
+  else if(p==='breakdown'){S.screen='overview'}
+  else if(p==='detail'){S.screen='detail';S.detail='util'}
+  else if(p==='about'){S.screen='dash';if(v==='before')S.modal=true;else{S.sheet=true;S.sheetType='about'}}
+  else if(p==='bank'){if(v==='before'){S.screen='dash';S.modal=true}else{S.screen='overview';S.sheet=true;S.sheetType='bank'}}
+}
+function st(){return STATES[jr().state]}
+
+/* ---------- Render pieces ---------- */
+function statusBar(light){return `<div class="sb ${light?'light':'dark'}"><span>9:41</span><span class="icons"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".35"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 4.5a10 10 0 0 1 14 0M3.5 7a6.5 6.5 0 0 1 9 0M6 9.5a3 3 0 0 1 4 0"/></svg><svg width="26" height="13" viewBox="0 0 26 13" fill="none"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="9" height="9" rx="2" fill="currentColor"/><path d="M24 4.5v4" stroke="currentColor" opacity=".4" stroke-width="1.5"/></svg></span></div>`}
+function tabbar(){return `<div class="tabbar">${TABS.map((t,i)=>`<div class="${i===0?'on':''}" style="position:relative">${t[1]}<span>${t[0]}</span>${i===4?'<b class="tbadge">6</b>':''}</div>`).join('')}</div><div class="home-ind"></div>`}
+function gauge(score){
+  const col=score==null?'#c9ccd6':'#089f72';
+  const r=50,cx=60,cy=60; const a0=150,a1=390; const p=(a)=>{const rad=a*Math.PI/180;return [cx+r*Math.cos(rad),cy+r*Math.sin(rad)]};
+  const [x0,y0]=p(a0),[x1,y1]=p(a1);
+  return `<svg width="104" height="92" viewBox="0 0 120 106" aria-hidden="true"><path d="M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="26 15"/><text x="60" y="72" text-anchor="middle" font-family="Lato,Arial" font-weight="700" font-size="${score==null?30:38}" fill="#222">${score==null?'—':score}</text></svg>`;
+}
+function deltaPill(d){
+  if(d==null) return '';
+  if(d===0) return `<span class="pill flat">No change</span>`;
+  return d<0?`<span class="pill down">${ICON.arrowDown}${Math.abs(d)} pts</span>`:`<span class="pill up">${ICON.arrowUp}${d} pts</span>`;
+}
+function whyRow(s){
+  const neg=s.delta!=null&&s.delta<0, neutral=s.delta===0||s.delta==null;
+  let ico=neg?`<span class="ico" style="color:var(--b-redtext)">${ICON.arrowDown}</span>`:s.score==null?`<span class="ico" style="color:var(--b-body)">${ICON.cloud}</span>`:`<span class="ico" style="color:var(--b-body)">${ICON.clock}</span>`;
+  if(jr().state==='factorOnly') ico=`<span class="ico">${ICON.warn.replace(/#e8a800/g,'#8a8f9c')}</span>`;
+  return `<div class="why ${neg?'neg':''}" data-new="R1">${ico}<div>${s.dashRow}</div></div>`;
+}
+function dashboard(){
+  const s=st(), after=S.v==='after';
+  const name='Maya';
+  const updText=s.score==null?'Last try Nov 20 • Next in 6 days':`Updated Nov 20 • Next in 6 days`;
+  const statusInfo=after?`<button class="info" data-act="sheet" aria-label="Why your bank’s score may be different">i</button>`:`<button class="info" data-act="range-modal" aria-label="About credit score range">i</button>`;
+  let mid, link;
+  if(after){
+    mid=whyRow(s);
+    link=`<button class="cardlink" data-act="${s.linkTo?'go-overview':'noop'}">${s.link}</button>`;
+  }else{
+    const alertTxt=s.factors&&s.factors.util?`Utilization increased by ${s.factors.util[2].replace('Increased by ','')}`:(s.factors&&s.factors.missed?'New late payment reported':'');
+    mid=alertTxt?`<div class="alert">${ICON.warn}<span>${alertTxt}</span></div>`:'';
+    link=`<button class="cardlink" data-act="go-overview">View your credit factors</button>`;
+  }
+  return `${statusBar(true)}<div class="app" id="app">
+   <div class="appbar"><span class="brand">Borrowell</span><span class="circ">${ICON.gift}</span><span class="walletpill">${ICON.wallet}<span class="dot"></span>Wallet</span><span style="margin-left:4px">${ICON.gear}</span></div>
+   <div class="content">
+     <div class="card scorecard">
+       <div class="sc-top">
+         <div class="gauge">${gauge(s.score)}${deltaPill(after?s.delta:(s.delta===0?null:s.delta))}</div>
+         <div class="sc-text"><h3>Welcome, ${name}</h3><div class="status">${s.status} ${s.score==null?'':statusInfo}</div><div class="upd">${ICON.pulse}${updText}</div></div>
+       </div>
+       ${mid}
+       ${link}
+     </div>
+     ${currentModules(s)}
+   </div></div>${tabbar()}`;
+}
+/* Current dashboard below the score card, in the order captured on 21 Nov 2026 (screens 39–42):
+   feedback · $25 reward · profile · pre-qualified offer · updates · limited-time offers (1 of 8) ·
+   recommendations · notifications · more offers (1 of 3) · explore (6 tiles). Product names are invented;
+   layout, copy and button labels follow the screenshots. */
+function currentModules(s){
+  const dots=n=>`<div class="cdots">${Array.from({length:n},(_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
+  const art=(c,big)=>`<span class="cart ${big?'big':''}" style="background:${c}"><i></i></span>`;
+  const tiles=[['Loans','#e8f0ff',ICON.pulse],['Credit Cards','#efeafd',ICON.card],['Auto Loans','#fbe9f6',ICON.card],['Mortgages','#fde9ea',ICON.clock],['Money','#fdf3e6',ICON.search],['Insurance','#e5f7f6',ICON.check]];
+  return `
+   <div class="card rate"><h4>${ICON.chat}How are you enjoying the app?</h4><p>Your feedback plays an important role in our continuous efforts to improve our app for you.</p><div class="btns"><span class="btn line">Not really</span><span class="btn fill">It’s great!</span></div></div>
+   <div class="card" style="overflow:hidden"><div class="promo"><span class="tag">REWARD BONUS</span><span class="stk">*Stackable offer</span><h5>Get $25</h5><p>Get approved on select cards and earn your $25 reward</p><span class="coin" style="right:110px;top:-6px"></span><span class="coin" style="right:30px;top:60px"></span></div><div style="padding:0 20px 8px"><span class="btn fill">Get started</span></div><p class="cond">*<u>Conditions apply</u></p></div>
+   <div class="cprof"><div><h4>Tell us about yourself</h4><p>Build your Borrowell profile for tailored financial suggestions</p><span>GET STARTED →</span></div><span class="cill"></span></div>
+   <div class="card cpq">${art('linear-gradient(135deg,#6b6f7a,#a5a9b3)',true)}<h4>You’ve been pre-qualified!</h4><p>2% cashback on gas, groceries, & recurring payments, and 0.5% cashback on everything else</p><span class="btn fill">Apply now</span></div>
+   <div class="card cupd"><div class="r"><span class="pk">!</span><span>You have a ${s.band==='Excellent'?'fantastic':'great'} credit score! Keep up the great work.</span></div><div class="cl2">VIEW UPDATES <b>2</b></div></div>
+   <div class="chead"><h3>Limited-time offers</h3><span>Showing 1 of 8</span></div>
+   <div class="card clto"><span class="ends">⏰ ENDS NOV 27</span><div class="row">${art('linear-gradient(135deg,#17267b,#4b6cff)')}<div><b>Maple True Line Mastercard®</b><span>0% interest for 12 months on balance transfers</span></div></div><div class="two"><span class="lk">DETAILS</span><span class="btn fill">View product ↗</span></div></div>
+   ${dots(8)}
+   <div class="card crec"><h4>✧ Recommendations</h4><p>Maya, we have recommendations based on your credit profile</p><div class="cl2">VIEW ALL</div></div>
+   <div class="card rate"><h4>${ICON.chat}Get notifications to stay informed</h4><p>Get notified when your score updates today, and never miss important changes in the future.</p><span class="btn fill">Get notifications</span></div>
+   <div class="chead"><h3>More offers</h3><span>Showing 1 of 3</span></div>
+   <div class="card cmo"><div class="row">${art('linear-gradient(135deg,#6b6f7a,#a5a9b3)')}<div><small>Sponsored <span class="info" style="width:16px;height:16px;font-size:10px">i</span></small><b>Harbour Mastercard®</b><span>Approval Chance: <em>Excellent</em></span></div></div><div class="ex">**Exclusive Offer:**Get $50 Cashback¹</div><dl><dt>Annual Fee</dt><dd>$0</dd><dt>Interest</dt><dd>19.99% - 29.99%</dd><dt>Cash Advance</dt><dd>22.99% - 31.99%</dd></dl><span class="btn fill">View product</span></div>
+   ${dots(3)}
+   <h3 class="cexp">Explore all your offers</h3>
+   <div class="ctiles">${tiles.map(t=>`<span class="ct"><i style="background:${t[1]}">${t[2]}</i>${t[0]}</span>`).join('')}</div>
+   <div style="height:20px"></div>`;
+}
+function chartSvg(h){
+  if(!h) return '';
+  const W=353,H=180,min=Math.min(...h)-10,max=Math.max(...h)+10, lo=Math.floor(min/10)*10, hi=Math.ceil(max/10)*10;
+  const x=i=>i*(W-40)/(h.length-1), y=v=>10+(H-30)*(1-(v-lo)/(hi-lo));
+  let d=`M${x(0)} ${y(h[0])}`; for(let i=1;i<h.length;i++){const xm=(x(i-1)+x(i))/2; d+=` C${xm} ${y(h[i-1])} ${xm} ${y(h[i])} ${x(i)} ${y(h[i])}`}
+  const ticks=[hi,Math.round((hi+lo)/2),lo];
+  const last=h.length-1;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score history from ${h[0]} to ${h[last]}">
+   <defs><linearGradient id="gfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#304fff" stop-opacity=".14"/><stop offset="1" stop-color="#304fff" stop-opacity="0"/></linearGradient></defs>
+   ${ticks.map(t=>`<line x1="0" x2="${W-40}" y1="${y(t)}" y2="${y(t)}" stroke="#c9ccd6" stroke-dasharray="8 8"/><text x="${W-4}" y="${y(t)+5}" text-anchor="end" font-size="14" fill="#73716f" font-family="Lato">${t}</text>`).join('')}
+   <path d="${d} L${x(last)} ${H-20} L0 ${H-20}Z" fill="url(#gfill)"/>
+   <path d="${d}" fill="none" stroke="#304fff" stroke-width="2.5"/>
+   <circle cx="${x(last)}" cy="${y(h[last])}" r="7" fill="#fff" stroke="#73716f" stroke-width="2.5"/>
+   <text x="0" y="${H-2}" font-size="14" fill="#4d4b4a" font-family="Lato">Sep 2026</text><text x="${W-40}" y="${H-2}" text-anchor="end" font-size="14" fill="#4d4b4a" font-family="Lato">Today</text>
+  </svg>`;
+}
+function explainSection(s){
+  const intro=s.ovIntro;
+  const changes=s.changes||[];
+  const unchanged=Object.keys(BASE_FACTORS).filter(k=>!changes.find(c=>c.key===k));
+  let html=`<section class="explain" data-new="R2"><div class="hd"><h3>${changes.length?'Why your score moved':'What changed this week'}</h3><small>vs. Nov 13</small></div>`;
+  if(intro) html+=`<div class="chg" style="grid-template-columns:1fr"><p style="margin:0">${intro}</p></div>`;
+  changes.forEach(c=>{
+    const ic=c.dir==='neg'?ICON.arrowUp.replace('M8 11.5v-7M5 7.4 8 4.5l3 2.9','M8 11.5v-7M5 7.4 8 4.5l3 2.9'):ICON.arrowUp;
+    const badgeIcon=c.key==='inq'?ICON.search:c.key==='util'?ICON.card:ICON.clock;
+    html+=`<div class="chg"><span class="badge ${c.dir}">${badgeIcon}</span><div><div class="t">${c.title}${c.lead?'<span class="lead">Likely biggest factor</span>':''}</div><div class="v">${c.value}</div><p>${c.body}</p><button class="lnk" data-act="detail" data-k="${c.key}">${c.link||'VIEW DETAILS'} ›</button></div></div>`;
+  });
+  if(unchanged.length){
+    html+=`<button class="others" data-act="toggle-others" aria-expanded="${S.open}"><span>${changes.length?unchanged.length+' other factors: no change':'All '+unchanged.length+' factors: no change'}</span><span style="transform:rotate(${S.open?180:0}deg);display:inline-flex">${ICON.down}</span></button>`;
+    if(S.open) html+=`<ul class="otherlist">${unchanged.map(k=>`<li><span>${BASE_FACTORS[k][0]}</span><span>${BASE_FACTORS[k][1]}</span></li>`).join('')}</ul>`;
+  }
+  if(s.tip) html+=`<div class="tip" data-new="R7"><b>One thing you could do</b>${s.tip}</div>`;
+  html+=`<button class="bankq" data-act="sheet" data-new="R3"><span class="info" style="color:var(--b-blue)">i</span>Why is my bank’s score different?</button>`;
+  const f=S.fb[jr().id];
+  html+=`<div class="fb" data-new="R5"><span>${f?'Thanks. This helps us improve.':'Was this helpful?'}</span><span class="thumbs"><button data-act="fb-up" aria-pressed="${f==='up'}" aria-label="Helpful">👍</button><button data-act="fb-down" aria-pressed="${f==='down'}" aria-label="Not helpful">👎</button></span></div>`;
+  return html+`</section>`;
+}
+function factorCards(s){
+  const fs={...Object.fromEntries(Object.entries(BASE_FACTORS).map(([k,v])=>[k,[v[0],v[1],v[2],'']])),...(s.factors||{})};
+  const order=['missed','util','derog','age','accounts','inq'];
+  return order.map(k=>{const f=fs[k];return `<div class="fcard"><div class="r1"><span>${f[0]} <span class="info" style="width:17px;height:17px">i</span></span><span>${f[1]}</span></div><div class="chip ${f[3]}">${f[3]==='w'?ICON.warn:f[3]==='r'?ICON.arrowDown:''}${f[2]}</div><button class="vd" style="width:100%" data-act="detail" data-k="${k}">VIEW DETAILS ${ICON.chev}</button></div>`}).join('');
+}
+function overview(){
+  const s=st(), after=S.v==='after';
+  const d=s.delta;
+  const sub=d==null?'':d===0?'No change':d<0?`Down ${Math.abs(d)} point${Math.abs(d)===1?'':'s'}`:`Up ${d} points`;
+  return `${statusBar(true)}<div class="app ov" id="app">
+   <div class="ovbanner"><span>Compare personalized product recommendations based on your credit profile</span><button tabindex="-1">View Offers</button></div>
+   <button class="back" data-act="go-dash">${ICON.back}Back to dashboard</button>
+   <h2>Here’s your credit overview</h2>
+   <div class="meta"><span>Last updated on<br>November 20, 2026</span><span>Next update is in 6 days</span></div>
+   <div class="bigscore"><span class="num">${s.score}</span><span class="lbl">${s.band}<span>${sub}</span></span></div>
+   ${after?explainSection(s):''}
+   ${s.hist?`<div class="chart"><div class="tt"><div><b>${s.score}</b>Yesterday</div></div>${chartSvg(s.hist)}</div>`:''}
+   <div class="ers">Score calculated using ERS 2.0 ${after?`<button class="info" data-act="sheet" aria-label="Why your bank’s score may be different">i</button>`:'<span class="info">i</span>'}</div>
+   <div class="factors"><h3>What’s impacting your score</h3>${factorCards(s)}</div>
+  </div>${tabbar()}`;
+}
+const DETAIL={
+ missed:{title:'Missed payments',stat:'Missed payments',impact:'High',scale:['0','1','2+'],
+   know:['Address a missed payment as soon as possible to avoid further harm to your credit score.','Missed payments can stay on your credit report for up to 6 years from the reported date, even if you pay the past due balance.','If you think a late payment was reported by mistake, you can file a dispute with Equifax.'],learn:'Learn more about missed payments'},
+ util:{title:'Credit utilization',stat:'Credit utilization',impact:'High',scale:['1 - 30%','31 - 50%','51%+'],
+   know:['Try to keep your utilization below 30% or your total balance under $7,650. This shows lenders that you can use credit responsibly.','Paying before your statement date lowers the balance that gets reported.'],learn:'Learn more about credit utilization'},
+ inq:{title:'Hard inquiries',stat:'Hard inquiries',impact:'Low',scale:['0 - 1','2 - 3','4+'],
+   know:['A hard inquiry happens when a lender checks your credit after you apply.','Hard inquiries stay on your report for about 3 years, and their effect fades over time.','Don’t recognize an inquiry? You can dispute it with Equifax.'],learn:'Learn more about inquiries'},
+ derog:{title:'Derogatory marks',stat:'Derogatory marks',impact:'High',scale:['0','1','2+'],know:['Collections and public records can lower your score for several years.'],learn:'Learn more'},
+ age:{title:'Average credit age',stat:'Avg. credit age',impact:'Medium',scale:['15+ years','6 - 14 years','0 - 5 years'],know:['Keep your oldest accounts open. Closing them can lower your average credit age.'],learn:'Learn more'},
+ accounts:{title:'Total accounts',stat:'Total accounts',impact:'Low',scale:['11+','5 - 10','0 - 4'],know:['A mix of account types can help over time.'],learn:'Learn more'}
+};
+function detailScreen(){
+  const s=st(),k=S.detail,D=DETAIL[k],after=S.v==='after';
+  const fv=(s.factors&&s.factors[k])||[...BASE_FACTORS[k],''];
+  const val=fv[1], n=parseInt(val);
+  let active;
+  if(k==='util') active=n<=30?0:n<=50?1:2;
+  else if(k==='missed'||k==='derog') active=n===0?0:n===1?1:2;
+  else if(k==='inq') active=n<=1?0:n<=3?1:2;
+  else if(k==='age') active=1; else active=2;
+  const cls=['g','f','n'][active];
+  const chg=(s.changes||[]).find(c=>c.key===k);
+  const since=after&&chg?`<div class="since" data-new="R2"><span style="color:var(--b-redtext);flex:none">${ICON.arrowDown}</span><span><b>Changed since Nov 13:</b> ${chg.value}.${chg.lead?' This is likely the biggest reason your score moved.':''}</span></div>`:'';
+  let acct='';
+  if(k==='util'){
+    const bal=Math.round(25500*n/100), ok=n<=30;
+    acct=`<div class="acct"><div class="in"><h4>Accounts total</h4><div class="bar"><i class="${ok?'':'hi'}" style="width:${Math.max(4,n)}%"></i><em style="left:30%"></em></div><div class="tot"><span>Total balance: $${bal.toLocaleString('en-CA')}</span><span>Total limit: $25,500</span></div></div>
+    <div class="note">${ok?'<span style="color:#0b7f7c;font-weight:700">✓</span><span>Great work keeping your credit utilization under 30% and your total balance under $7,650.</span>':ICON.warn+'<span>Your total balance is above $7,650 (30% of your limits). Bringing it under that tends to help your score.</span>'}</div></div>`;
+  }
+  return `${statusBar(true)}<div class="app ov dt" id="app">
+   <div class="ovbanner"><span>Compare personalized product recommendations based on your credit profile</span><button tabindex="-1">View Offers</button></div>
+   <button class="back" data-act="go-overview">${ICON.back}Back to summary</button>
+   <h2>${D.title} <span class="info" style="width:24px;height:24px;font-size:14px">i</span></h2>
+   ${since}
+   <div class="stats"><div><small>${D.stat}</small><b>${val}</b></div><div><small>Score impact</small><b>${D.impact} <span class="info" style="width:22px;height:22px;font-size:13px">i</span></b></div></div>
+   <div class="scale">${['Good','Fair','Needs work'].map((l,i)=>`<span class="${i===active?cls:''}">${l}</span>`).join('')}</div>
+   <div class="scalelbl">${D.scale.map(x=>`<span>${x}</span>`).join('')}</div>
+   ${acct}
+   <div class="know"><h4><span>💡</span>What to know</h4><ul>${D.know.map(x=>`<li>${x}</li>`).join('')}</ul><a>${D.learn}</a></div>
+  </div>${tabbar()}`;
+}
+function sheet(){
+  return `<div class="scrim ${S.sheet?'on':''}" data-act="close-sheet"></div>
+  <div class="sheet ${S.sheet?'on':''}" role="dialog" aria-modal="true" aria-label="Why your bank’s score may be different" ${S.sheet?'':'aria-hidden="true"'}>
+   <button class="x" data-act="close-sheet" aria-label="Close">${ICON.x}</button>
+   <h3>Why your bank’s score may be different</h3>
+   <p>Canada has two credit bureaus. Each one keeps its own copy of your credit history.</p>
+   <div class="bureaus"><div class="bureau me"><small>Shown in Borrowell</small><b>Equifax</b><span>Score model: ERS 2.0</span></div><div class="bureau"><small>Often shown by banks</small><b>TransUnion</b><span>Or another scoring model</span></div></div>
+   <ol><li>Lenders don’t always report to both bureaus, or on the same day.</li><li>Each bureau and scoring model weighs things a little differently.</li><li>So a gap between scores is normal and doesn’t mean anything is wrong.</li><li>Lenders choose which bureau and which score to use when you apply.</li></ol>
+   <div class="dispute">See something on your report that looks wrong?<a>File a dispute with Equifax</a></div>
+  </div>`;
+}
+
+/* =====================================================================
+   v2: Borrowell's colours, type and components, with a new hierarchy
+   ===================================================================== */
+ICON.check='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.2 3L13 4.5"/></svg>';
+ICON.chevG='<svg width="9" height="15" viewBox="0 0 9 15" fill="none" stroke="#a3a7b3" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 6 6-6 6"/></svg>';
+ICON.chevL='<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="#304fff" stroke-width="2.4" stroke-linecap="round"><path d="M10 2 2 10l8 8"/></svg>';
+ICON.late='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M12 13v3"/></svg>';
+ICON.bulb='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#304fff" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>';
+const ICONFOR={util:ICON.card,inq:ICON.search,missed:ICON.late,derog:ICON.late,age:ICON.clock,accounts:ICON.card};
+const NAME2={missed:['Late payments','Missed payments'],util:['Credit usage','Credit utilization'],derog:['Collections & public records','Derogatory marks'],age:['Credit age','Average credit age'],accounts:['Open accounts','Total accounts'],inq:['Credit checks','Hard inquiries']};
+const IMPACT={missed:'High',util:'High',derog:'High',age:'Medium',accounts:'Low',inq:'Low'};
+const ORDER=['missed','derog','util','inq','accounts','age'];
+const CARDS={24:[['Northline Visa',2900,5000],['Lakeshore Visa',1220,6000],['Lakeshore Amex',0,4500],['Northline line of credit',2000,10000]],34:[['Northline Visa',3940,5000],['Lakeshore Visa',1330,6000],['Lakeshore Amex',0,4500],['Northline line of credit',3400,10000]],6:[['Northline Visa',600,5000],['Lakeshore Visa',330,6000],['Lakeshore Amex',0,4500],['Northline line of credit',600,10000]]};
+const V2={
+ dropped:{chip:['down','↓ 14 pts','since Nov 13'],rows:[{key:'util',title:'Credit balances went up',meta:'34% of your limits · up from 6%',bar:34},{key:'inq',title:'New credit check',meta:'Northline Bank · Nov 12'}],
+   tip:['Tip','Paying before your statement date lowers the balance that’s reported.']},
+ steady:{chip:['flat','No change','since Nov 13'],rows:[],msg:'Nothing changed since Nov 13. Small moves week to week are normal.'},
+ factorOnly:{chip:['flat','No change','since Nov 13'],rows:[{key:'util',title:'Credit balances went up a little',meta:'6% of your limits · up from 4%',bar:6,neutral:true}],
+   msg:'Your score held steady. Not every change moves it.'},
+ big:{chip:['down','↓ 41 pts','since Nov 13'],rows:[{key:'missed',title:'Late payment reported',meta:'Northline Visa · 30+ days late · Nov 15'}],
+   callout:'Don’t recognize this payment? Check your report and dispute anything that’s wrong.',tip:['Tip','If it’s a mistake, Equifax can correct it. Borrowell can’t change your report.']},
+ unavailable:{chip:null,rows:[],msg:'We couldn’t get your score from Equifax this week. <b>This doesn’t mean your credit changed.</b> We’ll try again on Nov 27.',footer:['Contact support',null]},
+ up:{chip:['up','↑ 9 pts','since Nov 13'],rows:[{key:'util',title:'Credit balances went down',meta:'6% of your limits · down from 21%',bar:6,pos:true}],
+   tip:['Keep it going','Paying before your statement date keeps the reported balance low.']},
+ multi:{chip:['down','↓ 7 pts','since Nov 13'],facts:true,rows:[{key:'util',title:'Credit balances went up',meta:'24% of your limits · up from 18%',bar:24,fact:true},{key:'accounts',title:'New account opened',meta:'Harbour Visa · Nov 9',fact:true},{key:'inq',title:'New credit check',meta:'Harbour Bank · Nov 8',fact:true}],
+   msg:'Several things changed at once, so we can’t say which one moved your score. Here’s everything that changed on your report.'},
+ first:{chip:['flat','Your first score',''],rows:[],msg:'Welcome! We’ll show what changed after your next update on Nov 27.',footer:['See what shapes your score','overview']}
+};
+function v2(){return V2[jr().state]}
+function impactOf(r){return r.neutral?'Low':IMPACT[r.key]}
+function eyebrow(r){if(r.fact)return `<span class="r2-eb lo">Changed on your report</span>`;if(r.pos)return `<span class="r2-eb pos">Likely helped</span>`;const i=impactOf(r);const hi=i==='High'&&!r.neutral;return `<span class="r2-eb ${hi?'hi':'lo'}">${r.neutral?'Didn’t move your score':i+' impact'}</span>`}
+function miniBar(p){return `<span class="mb"><i class="${p>30?'hi':''}" style="width:${Math.max(3,Math.min(100,p))}%"></i><em></em></span>`}
+function row2(r){const hi=impactOf(r)==='High'&&!r.neutral&&!r.fact&&!r.pos;
+  return `<button class="r2" data-act="detail" data-k="${r.key}"><span class="r2-ic ${r.pos?'pos':hi?'hi':'lo'}">${ICONFOR[r.key]}</span><span class="r2-tx">${eyebrow(r)}<b>${r.title}</b><span>${r.meta}</span>${r.bar!=null?miniBar(r.bar):''}</span>${ICON.chevG}</button>`}
+
+function arcPath(cx,cy,r,a0,a1){const p=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+const BANDS=[[300,559],[560,659],[660,724],[725,759],[760,900]];
+function gaugeV2(s){
+  const cx=150,cy=148,r=118,A=v=>150+240*(v-300)/600;
+  /* Segmented green meter, like the live app's dashed gauge (screen 01): one segment per score band.
+     Segments up to the member's band are filled green, the rest are faint; a small marker shows the exact score. */
+  const anim=!S.anim[jr().id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const GAP=11; /* round caps add ~3.2° each side, so this leaves a visible ~4.5° break centred on each boundary */
+  /* One continuous fill: the green layer is the same segmented arc, revealed by a single mask that sweeps
+     from 300 to the score. The fill crosses the gaps as one progress line and can stop part-way through a segment. */
+  /* Breaks sit exactly on the score-band boundaries (559|560, 659|660, 724|725, 759|760). 760–900 Excellent is
+     confirmed in the app (screen 38); all five bands are Borrowell's published ranges (borrowell.com/blog/what-is-a-good-credit-score). */
+  const segs=BANDS.map((b,i)=>arcPath(cx,cy,r,(i===0?150:A(b[0]-0.5)+GAP/2),(i===BANDS.length-1?390:A(b[1]+0.5)-GAP/2)));
+  const seg=(stroke,extra='')=>segs.map(d=>`<path d="${d}" stroke="${stroke}" stroke-width="13" stroke-linecap="round" fill="none"${extra}/>`).join('');
+  let track=seg('rgba(255,255,255,.16)');
+  if(s.score){
+    const mid=`h2m-${jr().id}`;
+    track+=`<defs><mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="240"><path class="h2-fill ${anim?'anim':''}" pathLength="100" d="${arcPath(cx,cy,r,140,A(s.score))}" stroke="#fff" stroke-width="24" fill="none"/></mask></defs><g mask="url(#${mid})">${seg('#1fc48b')}</g>`;
+  }
+  let fill='',mk='';
+  if(s.score){const a=A(s.score);const [mx,my]=[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+    mk=`<g class="h2-mk ${anim?'anim':''}"><circle cx="${mx}" cy="${my}" r="9" fill="#fff" stroke="#162270" stroke-width="3"/></g>`}
+  const num=s.score?s.score:'—';
+  return `<svg viewBox="0 0 300 232" width="216" height="167" role="img" aria-label="${s.score?`Credit score ${s.score} out of 900, ${s.band}`:'Score unavailable'}">
+   <defs><linearGradient id="h2g" x1="0" x2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#46e3b0"/></linearGradient></defs>
+   ${track}${fill}${mk}
+   <text id="h2num" x="150" y="150" text-anchor="middle" font-family="Lato,Arial" font-weight="900" font-size="${s.score?70:56}" fill="#fff" letter-spacing="-1">${anim&&s.score?300:num}</text>
+   <text x="150" y="184" text-anchor="middle" font-family="Lato,Arial" font-weight="700" font-size="18" fill="${s.score?'#8ff0c9':'#c9ccd6'}">${s.score?s.band:'Score unavailable'}</text>
+   <text x="44" y="230" text-anchor="middle" font-family="Lato,Arial" font-size="13" fill="rgba(255,255,255,.55)">300</text>
+   <text x="256" y="230" text-anchor="middle" font-family="Lato,Arial" font-size="13" fill="rgba(255,255,255,.55)">900</text>
+  </svg>`;
+}
+function homeV2(){
+  const s=st(),v=v2();
+  const chip=v.chip?`<span class="h2-chip ${v.chip[0]}">${v.chip[1]}${v.chip[2]?` <span>${v.chip[2]}</span>`:''}</span>`:'';
+  const src=s.score?'Equifax score · Updated Nov 20 · Next Nov 27':'Equifax score · Last checked Nov 20';
+  let body='';
+  if(v.rows.length) body+=v.rows.map(row2).join('');
+  if(v.msg) body+=`<div class="msg"><span class="ok" style="${s.score?'':'background:#eef0f5;color:#4d4b4a'}">${s.score?ICON.check:ICON.cloud}</span><span>${v.msg}</span></div>`;
+  if(v.callout) body+=`<div class="callout">${v.callout}<button data-act="detail" data-k="missed">Review this payment</button></div>`;
+  const foot=v.footer?v.footer:['See full breakdown','overview'];
+  return `${statusBar(true)}<div class="app" id="app" style="background:var(--b-page)">
+   <header class="h2-hero">
+     <div class="h2-top"><span class="h2-hi">Hi, Maya</span><span class="h2-ib" aria-label="Rewards">${ICON.gift}</span><span class="h2-ib" aria-label="Wallet">${ICON.wallet}<i class="h2-dot"></i></span><span class="h2-ib" aria-label="Settings">${ICON.gear}</span></div>
+     <div class="h2-gauge">${gaugeV2(s)}</div>
+     ${chip}
+     <button class="h2-src" data-act="about" aria-label="How your score works">${src} <span class="h2-i">i</span></button>
+   </header>
+   <section class="h2-card" data-new="R1">
+     <div class="hd"><h3>${s.score==null?'About this week':jr().state==='first'?'Your first score':v.facts?'What changed on your report':'What changed'}</h3><small>${v.facts?'Not ranked':v.rows.length>1?'Most likely first':''}</small></div>
+     ${body}
+     ${s.score!=null&&jr().state!=='first'?`<button class="wrongq" data-act="wrong" data-new="R9">${ICON.warn.replace(/#e8a800/g,'#4d4b4a')}<span>Something doesn’t look right?</span>${ICON.chevG}</button>`:''}
+     <button class="ftr" data-act="${foot[1]==='overview'?'go-overview':'noop'}"><span>${foot[0]}</span>${ICON.chev}</button>
+   </section>
+   ${homeModules()}
+  </div>${tabbar()}`;
+}
+/* All 11 current dashboard modules (screens 39–42), regrouped by what the member is trying to do:
+   1 score → hero · report updates → "Report updates" row · notifications + profile → "Finish setting up" ·
+   pre-qualified + limited-time (8) + more offers (3) + $25 reward + recommendations → one "Offers for you" carousel ·
+   explore (6 tiles) → category chips · feedback → last quiet row. Offer names are invented. */
+const OFFERS=[
+ {cat:'Credit cards',tag:['pre','Pre-qualified'],name:'Northline Cashback World',perk:'2% back on gas & groceries',meta:'$0 annual fee',reward:true},
+ {cat:'Credit cards',tag:['time','Ends Nov 27'],name:'Maple True Line Mastercard',perk:'0% for 12 months on balance transfers',meta:'$0 annual fee',reward:true},
+ {cat:'Loans',tag:['pre','Pre-qualified'],name:'Northline Personal Loan',perk:'Borrow up to $15,000',meta:'8.99%–29.99% APR',reward:false},
+ {cat:'Credit cards',tag:['odds','Excellent approval odds'],name:'Harbour Rewards Visa',perk:'$50 cashback when approved',meta:'19.99%–29.99% interest',reward:false}
+];
+const OCATS=['All','Credit cards','Loans','Mortgages','Auto loans','Insurance','Money'];
+function homeModules(){
+  const setupLeft=['notif','profile'].filter(k=>!(S.setupDone||{})[k]);
+  const chev=ICON.chevG;
+  const cardArt=i=>`<span class="oart" style="background:${['linear-gradient(135deg,#6b6f7a,#a5a9b3)','linear-gradient(135deg,#17267b,#4b6cff)','linear-gradient(135deg,#0b6b68,#46c3a8)'][i%3]}"><i></i></span>`;
+  const oc=S.ocat||'All';
+  const offers=OFFERS.filter((o,i)=>!(S.offOff||{})[i]&&(oc==='All'||o.cat===oc));
+  const empty=`<article class="oc more-oc" role="listitem"><b>No ${oc.toLowerCase()} offers matched to you yet</b><span class="operk">We’ll show them here when there’s a good fit.</span><span class="obtn">Browse ${oc.toLowerCase()}</span></article>`;
+  return `<div class="more">
+   <button class="mrow"><span class="ic">${ICON.pulse.replace('#4d4b4a','#304fff')}</span><span><b>Report updates</b><span class="s">New balances and account activity</span></span><span class="badge">2</span>${chev}</button>
+   ${setupLeft.length?`<div class="setup"><div class="sh"><b>Finish setting up</b><span>${2-setupLeft.length} of 2 done</span></div>
+     ${setupLeft.includes('notif')?`<div class="srow"><span class="ic2">${ICON.clock}</span><span><b>Turn on score alerts</b><small>Know when your score updates</small></span><button class="sbtn" data-act="setup" data-k="notif">Turn on</button></div>`:''}
+     ${setupLeft.includes('profile')?`<div class="srow"><span class="ic2">${ICON.card}</span><span><b>Tell us about yourself</b><small>Get offers that fit your goals</small></span><button class="sbtn" data-act="setup" data-k="profile">Start</button></div>`:''}
+   </div>`:''}
+   <section class="osec"><header><h3>Offers for you</h3><span class="sp">Sponsored</span><button class="all">See all</button></header>
+     <div class="cats" role="group" aria-label="Filter offers">${OCATS.map(c=>`<button class="cat" data-act="ocat" data-c="${c}" aria-pressed="${oc===c}">${c}</button>`).join('')}</div>
+     <div class="oscroll" role="list">${offers.length?'':empty}${offers.map(o=>{const i=OFFERS.indexOf(o);return `<article class="oc" role="listitem">
+       <button class="odx" data-act="hide-offer" data-i="${i}" aria-label="Hide ${o.name}"><svg width="10" height="10" viewBox="0 0 10 10" stroke="#8a8f9c" stroke-width="1.8"><path d="m1 1 8 8M9 1 1 9"/></svg></button>
+       <span class="otag ${o.tag[0]}">${o.tag[1]}</span>${cardArt(i)}<b>${o.name}</b><span class="operk">${o.perk}</span><span class="ometa">${o.meta}${o.reward?' · <em>+$25 Borrowell reward</em>':''}</span>
+       <span class="ofoot">Final approval is up to the lender</span></article>`}).join('')}
+       ${offers.length?`<article class="oc more-oc" role="listitem"><b>More ${oc==='All'?'offers':oc.toLowerCase()}</b><span class="operk">Matched to your credit profile</span><span class="obtn">See all</span></article>`:''}</div>
+   </section>
+   <button class="mrow quiet"><span class="ic">${ICON.chat.replace('#3a3a3a','#304fff')}</span><span><b>How are you enjoying the app?</b><span class="s">Tell us what’s working and what isn’t</span></span><span></span>${chev}</button>
+   <div style="height:12px"></div>
+  </div>`;
+}
+/* history */
+function series(s){
+  if(!s.score||jr().state==='first') return null;
+  const prev=s.score-(s.delta||0), out=[];
+  for(let i=0;i<25;i++) out.push(prev+Math.round(2.6*Math.sin(i*0.9)+1.8*Math.cos(i*0.37)));
+  out.push(s.score); return out;
+}
+function dateFor(i,n){const d=new Date(2026,10,20);d.setDate(d.getDate()-14*(n-1-i));return d.toLocaleDateString('en-CA',{month:'short',day:'numeric'})}
+function chartV2(s){
+  const all=series(s); if(!all) return `<div class="ch2"><div class="msg" style="padding:10px 6px">${ICON.clock}<span>Your history starts after your next update on Nov 27.</span></div></div>`;
+  const n={'3M':7,'6M':13,'1Y':26}[S.range]; const h=all.slice(-n);
+  const W=321,H=150,lo=Math.floor((Math.min(...h)-40)/20)*20,hi=Math.ceil((Math.max(...h)+20)/20)*20;
+  const x=i=>8+i*(W-46)/(h.length-1), y=v=>8+(H-30)*(1-(v-lo)/(hi-lo));
+  let d=`M${x(0)} ${y(h[0])}`;for(let i=1;i<h.length;i++){const xm=(x(i-1)+x(i))/2;d+=` C${xm} ${y(h[i-1])} ${xm} ${y(h[i])} ${x(i)} ${y(h[i])}`}
+  const L=h.length-1;
+  return `<div class="ch2" data-chart data-n="${h.length}" data-lo="${lo}" data-hi="${hi}">
+   <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score history over ${S.range}: from ${h[0]} to ${h[L]}">
+    <defs><linearGradient id="g2f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#304fff" stop-opacity=".16"/><stop offset="1" stop-color="#304fff" stop-opacity="0"/></linearGradient></defs>
+    ${[hi,(hi+lo)/2,lo].map(t=>`<line x1="8" x2="${W-38}" y1="${y(t)}" y2="${y(t)}" stroke="#e1e4ee"/><text x="${W-2}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="#8a8f9c" font-family="Lato">${t}</text>`).join('')}
+    <path d="${d} L${x(L)} ${H-22} L${x(0)} ${H-22}Z" fill="url(#g2f)"/><path d="${d}" fill="none" stroke="#304fff" stroke-width="2.5"/>
+    <line id="cur" x1="${x(L)}" x2="${x(L)}" y1="6" y2="${H-22}" stroke="#4d4b4a" stroke-dasharray="3 3"/><circle id="curDot" cx="${x(L)}" cy="${y(h[L])}" r="6" fill="#fff" stroke="#304fff" stroke-width="3"/>
+    <text x="8" y="${H-4}" font-size="12" fill="#8a8f9c" font-family="Lato">${dateFor(0,h.length)}</text><text x="${W-38}" y="${H-4}" text-anchor="end" font-size="12" fill="#8a8f9c" font-family="Lato">Nov 20</text>
+    <g id="tip" style="display:none"><rect id="tipBg" rx="6" height="22" fill="#222"/><text id="tipTx" font-size="12" font-weight="700" fill="#fff" font-family="Lato" text-anchor="middle"></text></g>
+   </svg></div>`;
+}
+function wireChart(){
+  const el=scr.querySelector('[data-chart]');if(!el)return;const svg=el.querySelector('svg');const s=st();const all=series(s);if(!all)return;
+  const n=+el.dataset.n,h=all.slice(-n),lo=+el.dataset.lo,hi=+el.dataset.hi,W=321,H=150;
+  const x=i=>8+i*(W-46)/(h.length-1), y=v=>8+(H-30)*(1-(v-lo)/(hi-lo));
+  const tip=svg.querySelector('#tip'),tbg=svg.querySelector('#tipBg'),ttx=svg.querySelector('#tipTx');
+  const set=(i,show)=>{svg.querySelector('#cur').setAttribute('x1',x(i));svg.querySelector('#cur').setAttribute('x2',x(i));const c=svg.querySelector('#curDot');c.setAttribute('cx',x(i));c.setAttribute('cy',y(h[i]));
+    if(!show){tip.style.display='none';return}
+    tip.style.display='';ttx.textContent=`${dateFor(i,n)} · ${h[i]}`;const w=ttx.getComputedTextLength()+16;const cx=Math.max(w/2+2,Math.min(W-40-w/2,x(i)));const ty=Math.max(2,y(h[i])-34);
+    tbg.setAttribute('x',cx-w/2);tbg.setAttribute('y',ty);tbg.setAttribute('width',w);ttx.setAttribute('x',cx);ttx.setAttribute('y',ty+15)};
+  const move=e=>{const r=svg.getBoundingClientRect();const px=(e.clientX-r.left)*(W/r.width);const i=Math.max(0,Math.min(n-1,Math.round((px-8)/((W-46)/(n-1)))));set(i,true)};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerdown',move);svg.addEventListener('pointerleave',()=>set(n-1,false));
+}
+/* Score summary: label → number with band and change stacked beside it → band bar → source.
+   One idea per line, so the number, its meaning and its change don't compete on one row. */
+function summary2(s,v){
+  const idx=BANDS.findIndex(b=>s.score>=b[0]&&s.score<=b[1]);
+  const pos=b=>((s.score-b[0])/(b[1]-b[0]))*100;
+  const chg=v.chip?(v.chip[0]==='down'?`<span class="s-chg down">${ICON.arrowDown}${v.chip[1].replace('↓ ','')} ${v.chip[2]}</span>`:`<span class="s-chg flat">${v.chip[1]}${v.chip[2]?' '+v.chip[2]:''}</span>`):'';
+  /* v2.2 hierarchy: one quiet eyebrow → the number as the only large element → a single meta line
+     (band pill + change) → divider → chart with its range control. "How it works" becomes an ⓘ button
+     beside the number, so there is no second competing text label at the top. */
+  const rl={'3M':'Past 3 months','6M':'Past 6 months','1Y':'Past year'}[S.range];
+  return `<section class="sum2" aria-label="Your Equifax score ${s.score}, ${s.band}">
+    <div class="s-top">
+      <div class="s-lead">
+        <span class="s-eb">Equifax score · Nov 20</span>
+        <div class="s-num"><span class="num">${s.score}</span><span class="of">/ 900</span></div>
+        <div class="s-meta"><span class="bandpill">${s.band}</span>${chg}</div>
+      </div>
+      <button class="s-info" data-act="about" aria-label="How your score works">i</button>
+    </div>
+    <div class="hrow"><span>${rl}</span><span class="seg" role="group" aria-label="History range">${['3M','6M','1Y'].map(r=>`<button data-act="range" data-r="${r}" aria-pressed="${S.range===r}">${r}</button>`).join('')}</span></div>
+    ${chartV2(s)}
+  </section>`;
+}
+function breakdownV2(){
+  const s=st(),v=v2();
+  const changed=v.rows.map(r=>r.key);
+  const unchanged=ORDER.filter(k=>!changed.includes(k));
+  const fval=k=>((s.factors&&s.factors[k])||BASE_FACTORS[k])[1];
+  const f=S.fb[jr().id];
+  const chip=v.chip?`<span class="b2-chip ${v.chip[0]}">${v.chip[1]} ${v.chip[2]}</span>`:'';
+  let moved='';
+  if(v.rows.length) moved=`<section class="sec" data-new="R2"><header><h3>${v.facts?'What changed on your report':'What moved your score'}</h3><small>${v.facts?'Not ranked':v.rows.length>1?'Most likely first':''}</small></header><div class="grp">${v.rows.map(row2).join('')}</div>${v.msg?`<p style="margin:0 4px;font-size:14.5px;color:var(--b-body)">${v.msg}</p>`:''}</section>`;
+  else moved=`<section class="sec" data-new="R2"><div class="grp"><div class="msg"><span class="ok">${ICON.check}</span><span>${v.msg}</span></div></div></section>`;
+  return `${statusBar(false)}<div class="app" id="app" style="background:var(--b-page)">
+   <nav class="n2"><button data-act="go-dash">${ICON.chevL}<span style="margin-left:6px">Home</span></button><b>Score breakdown</b><span></span></nav>
+   <div class="b2">
+    ${summary2(s,v)}
+    ${moved}
+    ${v.tip?`<div class="tip2" data-new="R7"><span class="bulb">${ICON.bulb}</span><span><b>${v.tip[0]}</b>${v.tip[1]}</span></div>`:''}
+    <section class="sec"><header><h3>${v.rows.length?'No change':'Your factors'}</h3><small>${unchanged.length} of 6</small></header>
+      <div class="grp">${unchanged.map(k=>`<button class="u2" data-act="detail" data-k="${k}"><span class="ck">${ICON.check}</span><span>${NAME2[k][0]}</span><span class="val">${fval(k)}</span>${ICON.chevG}</button>`).join('')}</div></section>
+    <div class="grp" data-new="R3 R5">
+      <button class="qr" data-act="sheet"><span class="q">?</span><span class="t">Why is my bank’s score different?</span>${ICON.chevG}</button>
+      <button class="qr" data-act="wrong"><span class="q">!</span><span class="t">Something doesn’t look right?</span>${ICON.chevG}</button>
+      <div class="fb2"><span>${f?'Thanks for the feedback.':'Did this explain your score?'}</span><span class="thumbs"><button data-act="fb-up" aria-pressed="${f==='up'}" aria-label="Yes">👍</button><button data-act="fb-down" aria-pressed="${f==='down'}" aria-label="No">👎</button></span></div>
+    </div>
+   </div>
+  </div>${tabbar()}`;
+}
+const KNOW2={
+ util:['Using less than 30% of your limits tends to help your score.','Paying before your statement date lowers the balance that’s reported.'],
+ missed:['Late payments can stay on your report for up to 6 years, even after you pay.','Paying any past-due amount now stops it from getting worse.'],
+ inq:['A credit check happens when you apply for credit. The effect is usually small and fades over time.','Checking your own score here never affects it.'],
+ derog:['Collections and public records can stay on your report for several years.'],
+ age:['Keeping older accounts open helps your average credit age grow.'],
+ accounts:['A mix of account types can help over time. Opening many at once can lower your score for a while.']};
+function zoneFor(k,val){
+  const n=parseFloat(val);
+  if(k==='util') return {zones:['Good','0–30%','Fair','31–50%','Needs work','51%+'],w:[30,20,50],pos:Math.min(98,n),idx:n<=30?0:n<=50?1:2};
+  if(k==='missed'||k==='derog') return {zones:['Good','0','Fair','1','Needs work','2+'],w:[1,1,1],pos:n===0?16:n===1?50:84,idx:n===0?0:n===1?1:2};
+  if(k==='inq') return {zones:['Good','0–1','Fair','2–3','Needs work','4+'],w:[1,1,1],pos:n<=1?16:n<=3?50:84,idx:n<=1?0:n<=3?1:2};
+  if(k==='age') return {zones:['Good','15+ yrs','Fair','6–14 yrs','Needs work','0–5 yrs'],w:[1,1,1],pos:50,idx:1};
+  return {zones:['Good','11+','Fair','5–10','Needs work','0–4'],w:[1,1,1],pos:84,idx:2};
+}
+function detailV2(){
+  const s=st(),k=S.detail,v=v2();
+  const val=((s.factors&&s.factors[k])||BASE_FACTORS[k])[1];
+  const z=zoneFor(k,val),tot=z.w.reduce((a,b)=>a+b,0),cls=['g','f','n'][z.idx],stLabel=['Good','Fair','Needs work'][z.idx];
+  const row=v.rows.find(r=>r.key===k);
+  const chg=row?`<div class="chg2" data-new="R2"><span style="flex:none">${ICON.arrowUp}</span><span>${row.neutral?'Changed since Nov 13 · didn’t move your score':'Changed since Nov 13 · likely a reason your score moved'}<br><b style="color:#222">${row.meta}</b></span></div>`:`<div style="font-size:14.5px;color:#0a7a58;display:flex;gap:6px;align-items:center">${ICON.check} No change since Nov 13</div>`;
+  let extra='';
+  if(k==='util'){
+    const pct=parseInt(val),list=CARDS[pct]||CARDS[6],bal=list.reduce((a,c)=>a+c[1],0),lim=list.reduce((a,c)=>a+c[2],0),target=Math.round(lim*.3);
+    extra=`<section class="sec"><header><h3>Cards and credit lines</h3><small>$${bal.toLocaleString('en-CA')} of $${lim.toLocaleString('en-CA')}</small></header><div class="grp">${list.map(c=>{const p=Math.round(c[1]/c[2]*100);return `<div class="card2"><span>${c[0]}</span><b>${p}%</b>${miniBar(p)}<small>$${c[1].toLocaleString('en-CA')} of $${c[2].toLocaleString('en-CA')}</small></div>`}).join('')}</div></section>
+    <p class="acnote">Credit usage counts credit cards and lines of credit. Loans and mobile phone accounts don’t count toward it.</p>
+    ${bal>target?`<div class="gap"><b>To get under 30%,</b> total balances need to be below $${target.toLocaleString('en-CA')}, about $${(bal-target).toLocaleString('en-CA')} less than now.</div>`:''}`;
+  } else if(k==='accounts'){
+    const isNew=!!row,rev=[['Northline Visa','Credit card'],['Lakeshore Visa','Credit card'],['Lakeshore Amex','Credit card'],['Northline line of credit','Line of credit']];
+    if(isNew)rev.unshift(['Harbour Visa','Credit card · New, opened Nov 9']);
+    const it=a=>`<div class="card2"><span>${a[0]}</span><b style="color:#0a7a58">Open</b><small>${a[1]}</small></div>`;
+    extra=`<section class="sec"><header><h3>Revolving</h3><small>${rev.length} accounts</small></header><div class="grp">${rev.map(it).join('')}</div></section>
+    <section class="sec"><header><h3>Open</h3><small>1 account</small></header><div class="grp">${it(['Maple Mobile','Mobile phone account'])}</div></section>
+    <section class="sec"><header><h3>Instalment</h3><small>None</small></header><div class="grp"><div class="card2"><span style="color:#666">No car loans, student loans or other instalment loans</span></div></div></section>
+    <p class="acnote">Every account on your Equifax report counts here, including lines of credit and mobile phone accounts.</p>`;
+  } else if(k==='missed'&&row){
+    extra=`<section class="sec"><header><h3>Reported account</h3></header><div class="grp"><div class="card2"><span>Northline Visa</span><b style="color:var(--b-redtext)">30+ days late</b><small>Reported by Northline Bank on Nov 15</small></div></div></section>
+    <div class="acts"><span class="btn2 fill">Review this account</span><span class="btn2 line">Dispute with Equifax</span></div>`;
+  } else if(k==='inq'&&row){
+    extra=`<section class="sec"><header><h3>Recent credit checks</h3></header><div class="grp"><div class="card2"><span>Northline Bank</span><b>Nov 12</b><small>Hard inquiry · stays on your report about 3 years</small></div></div></section>`;
+  }
+  return `${statusBar(false)}<div class="app" id="app" style="background:var(--b-page)">
+   <nav class="n2"><button data-act="go-overview">${ICON.chevL}<span style="margin-left:6px">Back</span></button><b>${NAME2[k][0]}</b><span></span></nav>
+   <div class="b2">
+    <div class="d2hero">
+      <small>${NAME2[k][0]} · <span style="text-transform:none;letter-spacing:0;font-weight:400">${NAME2[k][1]}</span></small>
+      <div class="vrow"><span class="v">${val}</span><span class="st ${cls}">${stLabel}</span></div>
+      <span class="imp">${IMPACT[k]} impact on your score</span>
+      ${chg}
+      <div class="zone" aria-label="${stLabel}: ${val}"><div class="tr">${z.w.map(w=>`<span style="flex:${w}"></span>`).join('')}</div>
+        <div class="mk"><i style="left:${z.pos}%"></i></div>
+        <div class="lb">${[0,1,2].map(i=>`<span style="flex:${z.w[i]}"><b>${z.zones[i*2]}</b>${z.zones[i*2+1]}</span>`).join('')}</div></div>
+    </div>
+    ${extra}
+    <div class="know2"><h4>${ICON.bulb} What to know</h4><ul>${(KNOW2[k]||[]).map(x=>`<li>${x}</li>`).join('')}</ul><a>Learn more about ${NAME2[k][0].toLowerCase()}</a></div>
+   </div>
+  </div>${tabbar()}`;
+}
+/* Current app: "About credit score range" modal (screen 38). The Excellent wording is verbatim from the
+   screenshot; wording for other bands follows the same pattern and is assumed. */
+const RANGE_COPY={Excellent:['760 to 900: Excellent','Individuals in this range are considered to be low-risk borrowers. They may have an easier time securing a loan than borrowers with lower scores.'],
+ 'Very good':['725 to 759: Very good','Individuals in this range are considered to be lower-risk borrowers. They may qualify for many credit products.'],
+ Good:['660 to 724: Good','Individuals in this range are considered to be acceptable borrowers. They may qualify for many credit products, sometimes at higher rates.']};
+function rangeModal(){
+  if(!S.modal) return '';
+  const s=st(),c=RANGE_COPY[s.band]||RANGE_COPY.Excellent;
+  return `<div class="cm-scrim" data-act="close-modal"></div><div class="cm" role="dialog" aria-modal="true" aria-label="About credit score range">
+   <button class="cm-x" data-act="close-modal" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" stroke="#304fff" stroke-width="2.4"><path d="m4 4 16 16M20 4 4 20"/></svg></button>
+   <h4>About credit score range</h4><p>${c[0]}</p><p>${c[1]}</p>
+   <h5>Calculated with ERS 2.0</h5>
+   <p>ERS 2.0 (the Equifax Risk Score) is based on Equifax's proprietary model and may not be the same score used by third parties to assess your creditworthiness. The provision of this score to you is intended for your own educational use. Third parties will take into consideration other information in addition to a credit score when evaluating your creditworthiness.</p>
+   <a>Learn more about credit scores</a></div>`;
+}
+/* "How your score works": opened from the ⓘ on the score (Home source line, breakdown summary).
+   Impact levels: High for missed payments and utilization, Medium for credit age are shown in the app (screens 35–37);
+   the levels for collections, credit checks and accounts are assumed. Equifax doesn't publish ERS 2.0 weights. */
+const BAND_NAMES=['Poor','Fair','Good','Very good','Excellent'];
+const FAC_DESC={missed:'Paying on time, every time. Late payments stay for up to 6 years.',util:'How much of your credit card and line of credit limits you use. Under 30% tends to help.',derog:'Collections, bankruptcies and other public records.',age:'How long your accounts have been open, on average.',inq:'Hard checks when you apply for credit. Small, short-term effect.',accounts:'How many accounts you have, and the mix of types.'};
+function aboutSheet(){
+  const s=st(),idx=s.score?BANDS.findIndex(b=>s.score>=b[0]&&s.score<=b[1]):-1;
+  const grp=(lvl,col,keys)=>`<div class="imp-grp"><b><i style="background:${col}"></i>${lvl} impact</b>${keys.map(k=>`<div class="fac"><span class="fi">${ICONFOR[k]}</span><span><strong>${NAME2[k][0]}</strong>${FAC_DESC[k]}</span></div>`).join('')}</div>`;
+  return `<div class="ab"><h3 style="margin-bottom:12px">How your score works</h3>
+   <div class="src"><b>Equifax Risk Score (ERS 2.0).</b> Borrowell gets it from your Equifax credit report and updates it every week. Checking it here never lowers your score.</div>
+   <h6>Score ranges</h6>
+   <div class="bands">${BANDS.slice().reverse().map((b,ri)=>{const i=BANDS.length-1-ri;return `<div class="${i===idx?'on':i<idx?'below':''}"><i></i><span>${BAND_NAMES[i]}${i===idx?'<em>You’re here</em>':''}</span><span>${b[0]}–${b[1]}</span></div>`}).join('')}</div>
+   <h6>What goes into it</h6>
+   ${grp('High','#d52f36',['missed','util','derog'])}${grp('Medium','#e3a008',['age'])}${grp('Low','#8a8f9c',['inq','accounts'])}
+   <p class="note">Equifax doesn’t publish exact weights. Impact levels are Borrowell’s guide to what matters most.</p>
+   <button class="bank" data-act="sheet"><span class="q">?</span><span style="flex:1">Seeing a different score at your bank?</span>${ICON.chevG}</button></div>`;
+}
+function sheetV2(){
+  const about=S.sheetType==='about';
+  return `<div class="scrim ${S.sheet?'on':''}" data-act="close-sheet"></div>
+  <div class="sheet ${S.sheet?'on':''}" role="dialog" aria-modal="true" aria-label="${about?'How your score works':S.sheetType==='wrong'?'Something doesn’t look right':'Why your bank’s score may be different'}" ${S.sheet?'':'aria-hidden="true"'}>
+   <button class="x" data-act="close-sheet" aria-label="Close">${ICON.x}</button>
+   ${about?aboutSheet():S.sheetType==='wrong'?wrongSheet():bankSheetBody()}
+  </div>`;
+}
+function bankSheetBody(){
+  return `${S.fromAbout?`<button class="back2" data-act="about">${ICON.chevL} How your score works</button>`:''}
+   <h3>Why your bank’s score may be different</h3>
+   <div class="bureaus"><div class="bureau me"><small>You see here</small><b>Equifax</b><span>Model: ERS 2.0</span></div><div class="bureau"><small>Many banks show</small><b>TransUnion</b><span>Or another model</span></div></div>
+   <p style="color:#222;font-weight:700;margin-bottom:10px">Three reasons scores differ</p>
+   <ul class="reasons"><li><span class="n">1</span><span><b>Different bureaus</b>Canada has two. Lenders don’t always report to both, or on the same day.</span></li><li><span class="n">2</span><span><b>Different formulas</b>Each scoring model weighs your history a little differently.</span></li><li><span class="n">3</span><span><b>Different dates</b>Scores are pulled at different times, so recent changes may show in one first.</span></li></ul>
+   <p><b style="color:#222">Which one do lenders use?</b><br>It depends on the lender. A gap between scores is normal and doesn’t mean something is wrong.</p>
+   ${bankCheck()}
+   <div class="dispute">Something on your report look wrong?<a>File a dispute with Equifax</a></div>`;
+}
+/* Bank score check (R10): the member types the score their bank shows and gets a plain read on the gap.
+   Bands for the gap are a content hypothesis to confirm with Borrowell data; nothing entered is stored. */
+function bankCheck(){
+  const s=st();const v=S.bankIn;let out='';
+  if(v){const n=parseInt(v,10);if(!(n>=300&&n<=900))out=`<p class="bc-r warn">Enter a score between 300 and 900.</p>`;
+   else{const g=n-s.score,a=Math.abs(g),dir=g>0?'higher':'lower';
+    out=a<=20?`<p class="bc-r ok"><b>Your bank’s score is ${a} points ${dir}.</b> That’s very close. Small gaps like this are normal.</p>`
+     :a<=60?`<p class="bc-r ok"><b>Your bank’s score is ${a} points ${dir}.</b> Gaps of this size are common between Equifax and TransUnion, because each bureau gets slightly different information at different times.</p>`
+     :`<p class="bc-r warn"><b>Your bank’s score is ${a} points ${dir}.</b> A gap this large can happen, but it can also mean something on one report is different. It’s worth checking both reports for accounts you don’t recognize.<button data-act="wrong">Something doesn’t look right?</button></p>`;}}
+  return `<div class="bc" data-new="R10"><label for="bankScore"><b>Check your bank’s number</b>What score does your bank show?</label>
+   <div class="bc-row"><input id="bankScore" inputmode="numeric" maxlength="3" placeholder="e.g. 790" value="${v||''}"><button data-act="bank-check">Compare</button></div>
+   <small>Nothing you enter is saved.</small>${out}</div>`;
+}
+function wrongSheet(){
+  return `<h3>Something doesn’t look right?</h3>
+   <p>Borrowell shows your score and report as Equifax sends them. Choose what looks wrong and we’ll point you to the fastest fix.</p>
+   <div class="wr">
+    <div class="wr-i"><b>An account or payment isn’t mine, or isn’t correct</b><span>Only Equifax can change your report. File a dispute and they’ll investigate.</span><a>File a dispute with Equifax</a></div>
+    <div class="wr-i"><b>My score looks out of date or shows no change for weeks</b><span>Tell us, and we’ll check whether your updates have stopped.</span><a>Tell Borrowell</a></div>
+    <div class="wr-i"><b>I think someone used my identity</b><span>Act quickly. Equifax can add a fraud alert to your file.</span><a>Report possible fraud</a></div>
+   </div>`;
+}
+/* Score alert (R6, now P0): the push notification uses the same "likely reason" logic as Home. */
+function alertV2(){
+  const s=st(),v=v2(),r=v.rows&&v.rows[0];
+  const msg=s.delta<0?`Your score went down ${Math.abs(s.delta)} points${r?`, likely because ${r.title.toLowerCase()}`:''}. Tap to see why.`:s.delta>0?`Your score went up ${s.delta} points${r?`, likely because ${r.title.toLowerCase()}`:''}.`:`Your score held steady this week.`;
+  return `${statusBar(true)}<div class="app lock" id="app">
+   <div class="lk-time"><span>Friday, November 20</span><b>9:41</b></div>
+   <button class="lk-n" data-act="go-dash" data-new="R6"><span class="lk-ic">B</span><span class="lk-tx"><span class="lk-h"><b>Borrowell</b><small>now</small></span><b class="lk-t">Your weekly score update</b><span>${msg}</span></span></button>
+   <p class="lk-cap">Tap the notification to open Home</p>
+  </div>`;
+}
+const RATIONALE={
+ dash:[
+  ['Score out of the card','It’s the one thing members open the app for, so it becomes a full-width hero. The navy carries down from the app bar, using the curved navy header the Recommend tab already has (screen 25).'],
+  ['Greeting replaces the wordmark','“Borrowell” took the title slot and told members nothing. Icons stay, and the wallet pill shrinks to an icon with its red dot.'],
+  ['Borrowell’s own segmented green meter','It keeps the live app’s dashed green gauge (screen 01), on the real 300–900 scale, with each break placed exactly where the score band changes (559|560, 659|660, 724|725, 759|760). These are Borrowell’s own published score ranges, and the Excellent band also appears in the app (screen 38). One continuous green fill runs from 300 to Maya’s exact score, crossing the gaps and stopping part-way through her band, with a white marker at the end. The number sits inside with the band name right under it, so both are read in one glance. The fill sweeps in once on first load, and not at all if the device has reduced motion turned on.'],
+  ['Change chip under the number','The change is read together with the score (proximity), instead of as a separate pill beside a small gauge.'],
+  ['A compact hero','The meter is sized so the score, what changed and the report-updates row all fit in the first screen, with nothing from the dashboard pushed out of reach.'],
+  ['Source line with “how it works”','“Equifax score · Updated · Next” answers “where is this from?” up front. The ⓘ opens “How your score works”: ranges and what goes into the score (H5).'],
+  ['“What changed” overlaps the hero','The overlap ties the card to the score and invites a scroll. Changes are ordered by Borrowell’s own impact labels, and each full-width row is a large tap target into its detail.'],
+  ['All 11 dashboard modules accounted for','Report updates becomes one row with a count. Notifications and profile become one “Finish setting up” checklist that shrinks as you complete it. Pre-qualified, limited-time (8), more offers (3), the $25 reward and Recommendations merge into one swipeable “Offers for you” carousel, with one card style, a Sponsored label, a hide (×) on each card and “See all”. The six Explore tiles become filter chips directly above the offer cards (All, Credit cards, Loans and so on), so browsing and filtering happen in one place. A category with nothing matched shows a short empty state instead of disappearing. Feedback is the last, quiet row.'],
+  ['Order follows the member’s intent','First “How am I doing?” (score, what changed, updates), then “What should I set up?”, then “What could I get?”. Offers are still on Home, but they come after the member’s own credit, not between it.'],
+  ['Honest offer labels','Each offer card says “Final approval is up to the lender” right on the card, and the $25 reward shows as a line, not a separate banner (H2, P6).']],
+ overview:[
+  ['Standard back navigation','A back chevron and a centred title replace the “Back to dashboard” text link and the sticky offers banner (H7, H3).'],
+  ['One large element per card','A quiet eyebrow (“Equifax score · Nov 20”), then the number as the only large text, with “/ 900” for scale. Then one meta line: the band as a soft pill and the change in red. “How it works” is a single ⓘ button beside the number, so nothing else competes with the score at the top of the card.'],
+  ['Chart readout only when you need it','There’s no date and score readout above the chart, because the number is already in the card. A small tooltip appears on the line only while you drag. The range label (“Past 6 months”) sits next to its own control.'],
+  ['History inside the score card','The chart sits with the number it plots: the score, the change, then the line that shows the change over time, all in one card. Score ranges live in “How your score works” and on the Home meter, so this card stays focused on the score and its trend.'],
+  ['Answer next','“What moved your score” follows straight after the score card, because members arrive with a “why” question.'],
+  ['Colour by impact','A red icon only for High impact. Low-impact changes stay grey, so a credit check doesn’t look as serious as credit usage.'],
+  ['Good news grouped','Six separate cards become one list with green checks (P3). The reassurance is visible without scrolling through cards.'],
+  ['Tip after the cause','Cause, then a possible action. The tip reuses the “What to know” styling from the detail screens.'],
+  ['Honest chart','Range control (3M / 6M / 1Y) and drag-to-scrub. The y-axis has padding so a 14-point move doesn’t look like a cliff (H9).'],
+  ['Quiet endings','The bank question and feedback sit in one group at the end, so they don’t compete with the answer.']],
+ detail:[
+  ['Value and status first','The number in large type, with a status chip using the scale’s colour.'],
+  ['Zone bar instead of tabs','The current Good / Fair / Needs work boxes look like tappable tabs. A continuous bar with a marker shows exactly where you are.'],
+  ['What changed, right under the value','“Changed since Nov 13” connects back to the breakdown.'],
+  ['The next question, answered','For credit usage, “which card?” comes next, so the screen shows a per-card list with bars.'],
+  ['Make the guidance concrete','“About $620 less than now” turns the 30% rule into a number without giving personal advice.'],
+  ['Shorter “What to know”','Two bullets instead of three long ones. Plain names first (“Credit usage”), with the bureau term next to them.']],
+ alert:[
+  ['The alarm happens here','Members usually learn about a drop from a notification, often at night. The alert now names the likely reason in one sentence, using the same logic and words as Home.'],
+  ['One action','Tapping opens Home, where the same reason sits under the score.']],
+ wrong:[
+  ['A first-class way out','Some complaints are about wrong data, not confusion. “Something doesn’t look right?” sits on Home and the breakdown, not buried at the bottom of a detail page.'],
+  ['Route by problem','Three plain choices lead to the fastest fix: a dispute with Equifax, a message to Borrowell, or a fraud alert.']],
+ about:[
+  ['The ⓘ answers “what is this number?”','Tapping the info icon on the score now explains the score itself: where it comes from, the five ranges with yours highlighted, and what goes into it. That’s the question the icon sits next to.'],
+  ['Source first','One short paragraph names the model (ERS 2.0), the bureau, how often it updates, and that checking never lowers it.'],
+  ['Ranges echo the meter','The same five bands as the Home meter, listed top to bottom, with “You’re here” on Maya’s band.'],
+  ['Factors grouped by impact','High, Medium and Low groups use Borrowell’s own impact labels, each factor with one plain line. A note says Equifax doesn’t publish exact weights, so there are no made-up percentages.'],
+  ['Bank comparison one step away','“Seeing a different score at your bank?” sits at the end of this sheet and in the breakdown. It shows up where people are already asking about the number, without taking space on Home.']],
+ sheet:[
+  ['Placed where the question comes up','It opens from “Seeing a different score at your bank?” at the end of “How your score works”, and from the breakdown’s final group. Both are moments when the member is already questioning the number. Today the only mention is one legal sentence in the score-range modal (screen 38).'],
+  ['Picture first','Two bureau tiles show the idea before any text.'],
+  ['Three scannable reasons','Numbered rows with bold lead-ins replace a paragraph.'],
+  ['Answer the real question','“Which one do lenders use?” is what Applicants want to know.'],
+  ['Exit to action','The dispute link reuses the existing dispute pattern (screen 09).']]
+};
+
+/* ---------- Main render ---------- */
+const scr=document.getElementById('screen');
+function render(){
+  const j=jr(),pg=pageOf(),avail=versAvail();
+  if(!avail.includes(S.v)){S.v='v2';applyPage()}
+  const isV2=S.v==='v2';
+  const view=isV2?(S.screen==='alert'?alertV2():S.screen==='dash'?homeV2():S.screen==='detail'?detailV2():breakdownV2()):(S.screen==='dash'?dashboard():S.screen==='detail'?detailScreen():overview());
+  if(S.v!=='before') S.modal=false;
+  scr.innerHTML=`<div class="island"></div>`+view+(isV2?sheetV2():sheet())+rangeModal();
+  // journey tabs
+  /* Only pages that exist in the selected version are listed. The current app has no separate
+     bank-score screen and wasn't captured in other states, so those simply don't appear. */
+  document.getElementById('jlist').innerHTML=PAGES.filter(x=>x.vers.includes(S.v)).map((x,i)=>`<button class="jtab" role="tab" aria-selected="${S.state==='dropped'&&x.id===S.page}" data-p="${x.id}"><span class="n">${i+1}</span><span><span class="t">${x.t}</span><span class="d" style="display:block">${x.d}</span></span></button>`).join('');
+  document.getElementById('slabel').hidden=S.v==='before';
+  document.getElementById('slist').innerHTML=S.v==='before'?'':OTHER_STATES.map(sid=>{const x=J.find(q=>q.state===sid&&q.id!=='bank');return `<button class="jtab" role="tab" aria-selected="${S.state===sid}" data-s="${sid}"><span class="n" style="background:transparent;border:1px dashed var(--pg-line)">·</span><span><span class="t">${x.t}</span><span class="d" style="display:block">${x.d}</span></span></button>`}).join('');
+  const vb=document.getElementById('vBefore'),v2b=document.getElementById('vV2');
+  [[vb,'before'],[v2b,'v2']].forEach(([el,k])=>{el.disabled=false;el.setAttribute('aria-pressed',S.v===k)});
+  const key=S.sheet?(isV2&&S.sheetType==='about'?'about':isV2&&S.sheetType==='wrong'?'wrong':'sheet'):S.screen;
+  document.getElementById('stepnote').textContent=S.v==='before'?(S.screen==='dash'?'Current app: the drop and the utilization alert appear separately. Tap “View your credit factors”.':'Current app: causes sit below the chart in six separate cards.'):(j.steps[key]||'');
+  if(key==='detail') document.getElementById('stepnote').textContent=S.v==='after'?'Factor detail is an existing screen (35–37). New: a “Changed since” line at the top. Use “Back to summary”.':'Current factor detail: it doesn’t say what changed.';
+  if(isV2){const sn={about:'“How your score works”: ranges, what goes into the score, and a link to why bank scores differ.',dash:'v2: tap a change, or “See full breakdown”. The ⓘ under the score explains how it works.',overview:'Tap any factor for its detail. Drag across the chart to see past scores.',detail:'Use “Back” to return to the breakdown.',sheet:'Close the sheet with ×.'};document.getElementById('stepnote').textContent=sn[key]||''}
+  const n=j.notes;
+  const vname={before:'Current app',after:'v1',v2:'v2'};
+  const vlabel=S.v==='before'?'<b>Current app</b>, recreated from screenshots '+pg.shots+' with invented data. ':S.v==='after'?'<b>v1:</b> the explainer added inside the current layout. ':'<b>v2:</b> Borrowell’s colours, type and components, with a new hierarchy. ';
+  const chHtml=S.state==='dropped'
+    ? ['before','v2'].filter(k=>pg.ch[k]).map(k=>`<div class="chv ${S.v===k?'on':''}"><b>${vname[k]}</b><ul>${pg.ch[k].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')
+    : `<div class="chv on"><b>Proposed only</b><p style="margin:4px 0 0">${n.what} The current app wasn’t captured in this state, so there’s no “Current app” view to compare.</p></div>`;
+  const rat=isV2?`<section><h2>Why each element sits where it does</h2><ul>${(RATIONALE[key]||[]).map(r=>`<li><b>${r[0]}.</b> ${r[1]}</li>`).join('')}</ul></section>`:'';
+  const reqs=S.state==='dropped'?pg.reqs:n.reqs;
+  document.getElementById('notes').innerHTML=`<section><h2>${S.state==='dropped'?pg.t:j.t}</h2><p>${vlabel}</p></section>
+   <section><h2>What changed on this page</h2>${chHtml}</section>${rat}
+   <section><h2>PRD 01 requirements</h2><ul>${reqs.map(r=>`<li><span class="req">${r[0]}</span>${r[1]}</li>`).join('')}</ul></section>
+   <section><h2>Evidence</h2><ul>${n.ev.map(e=>`<li>${e}</li>`).join('')}</ul></section>
+   <section><h2>${isV2?'Design system':'Built with existing parts only'}</h2><p>${isV2?'Colours, Lato type, the serif sheet title, the curved navy header (screen 25), the “What to know” panel and the list-row pattern all come from the live app (v16.1.3). The hierarchy, placement and copy are new.':'Score card, status pill, factor card, ⓘ trigger, uppercase link row and the full-height sheet from Account Settings. Colours and type sampled from the live app (v16.1.3).'}</p></section>`;
+  if(isV2){wireChart();
+    if(S.screen==='dash'&&!S.anim[j.id]){S.anim[j.id]=true;const s=st();const t=scr.querySelector('#h2num');
+      if(t&&s.score&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const t0=performance.now(),from=300;const step=now=>{const p=Math.min(1,(now-t0)/1100),e=1-Math.pow(1-p,3);t.textContent=Math.round(from+(s.score-from)*e);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}}}
+}
+scr.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act;
+  if(a==='go-overview'){S.screen='overview';S.open=false;render();scr.querySelector('#app').scrollTop=0}
+  else if(a==='go-dash'){S.screen='dash';render()}
+  else if(a==='range-modal'){S.modal=true;render()}
+  else if(a==='close-modal'){S.modal=false;render()}
+  else if(a==='range'){const top=scr.querySelector('#app').scrollTop;S.range=b.dataset.r;render();scr.querySelector('#app').scrollTop=top}
+  else if(a==='detail'){S.detail=b.dataset.k;S.screen='detail';render();scr.querySelector('#app').scrollTop=0}
+  else if(a==='sheet'){S.fromAbout=S.sheet&&S.sheetType==='about';S.sheetType='bank';S.sheet=true;render();scr.querySelector('.sheet').scrollTop=0;setTimeout(()=>scr.querySelector('.sheet .x')?.focus(),50)}
+  else if(a==='wrong'){S.sheetType='wrong';S.fromAbout=false;S.sheet=true;render();scr.querySelector('.sheet').scrollTop=0}
+  else if(a==='bank-check'){const sh=scr.querySelector('.sheet');const top=sh.scrollTop;S.bankIn=(scr.querySelector('#bankScore').value||'').trim();render();scr.querySelector('.sheet').scrollTop=top+200}
+  else if(a==='about'){S.sheetType='about';S.fromAbout=false;S.sheet=true;render();scr.querySelector('.sheet').scrollTop=0;setTimeout(()=>scr.querySelector('.sheet .x')?.focus(),50)}
+  else if(a==='ocat'){const top=scr.querySelector('#app').scrollTop;S.ocat=b.dataset.c;render();scr.querySelector('#app').scrollTop=top}
+  else if(a==='setup'||a==='hide-offer'){const top=scr.querySelector('#app').scrollTop;if(a==='setup'){S.setupDone=S.setupDone||{};S.setupDone[b.dataset.k]=true}else{S.offOff=S.offOff||{};S.offOff[b.dataset.i]=true}render();scr.querySelector('#app').scrollTop=top}
+  else if(a==='dismiss-spot'){const top=scr.querySelector('#app').scrollTop;S.spotOff=true;render();scr.querySelector('#app').scrollTop=top}
+  else if(a==='close-sheet'){S.sheet=false;const top=scr.querySelector('#app')?.scrollTop||0;render();const ap=scr.querySelector('#app');if(ap)ap.scrollTop=top}
+  else if(a==='toggle-others'){const top=scr.querySelector('#app').scrollTop;S.open=!S.open;render();scr.querySelector('#app').scrollTop=top}
+  else if(a==='fb-up'||a==='fb-down'){const top=scr.querySelector('#app').scrollTop;S.fb[jr().id]=a==='fb-up'?'up':'down';render();scr.querySelector('#app').scrollTop=top}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet){S.sheet=false;render()}});
+scr.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bankScore'){e.preventDefault();scr.querySelector('[data-act="bank-check"]').click()}});
+document.getElementById('jlist').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;S.page=b.dataset.p;S.state='dropped';if(!versAvail().includes(S.v))S.v='v2';applyPage();render();const ap=scr.querySelector('#app');if(ap)ap.scrollTop=0});
+document.getElementById('slist').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S.state=b.dataset.s;S.page='home';if(S.v==='before')S.v='v2';applyPage();render()});
+const setV=k=>{S.v=k;if(k==='before')S.state='dropped';if(!pageOf().vers.includes(k))S.page='home';applyPage();render();const ap=scr.querySelector('#app');if(ap)ap.scrollTop=0};
+document.getElementById('vBefore').onclick=()=>setV('before');
+document.getElementById('vV2').onclick=()=>setV('v2');
+document.getElementById('restart').onclick=()=>{delete S.fb[jr().id];delete S.anim[jr().id];applyPage();render()};
+function fit(){
+  if(document.body.classList.contains('cap')){document.documentElement.style.setProperty('--s','1');return}
+  if(document.body.classList.contains('touring')&&innerWidth<900){const s=Math.max(.4,Math.min(1,(innerHeight-330)/876,(innerWidth-32)/417));document.documentElement.style.setProperty('--s',s.toFixed(3));return}
+  const wide=innerWidth>720;
+  const availH=innerHeight-(wide?110:200), availW=Math.min(document.querySelector('.stage').clientWidth,innerWidth-32);
+  const s=Math.max(.45,Math.min(1,availH/876,availW/417));
+  document.documentElement.style.setProperty('--s',s.toFixed(3));
+}
+addEventListener('resize',fit);
+/* Capture mode for case-study images: #cap=<before|v2>.<page>.<state>.<scroll>[.<detailKey>[.<sheetScroll>]]
+   Renders only the phone at 1x with a transparent page, so screens can be exported as PNGs. */
+const CAP=(location.hash.match(/cap=([^&]+)/)||[])[1];
+if(CAP){
+  const [v,page,state,scroll,dk,ss]=CAP.split('.');
+  document.body.classList.add('cap');
+  S.v=v;S.page=page;S.state=state||'dropped';
+  for(const p of PAGES)S.anim[p.id+'-'+S.state]=true;
+  applyPage();
+  if(dk&&page==='bank'){S.bankIn=dk}else if(dk){S.detail=dk;S.screen='detail'}
+  render();
+  document.documentElement.style.setProperty('--s','1');
+  const ap=scr.querySelector('#app');if(ap&&scroll)ap.scrollTop=+scroll;
+  const sh=scr.querySelector('.sheet.on');if(sh&&ss)sh.scrollTop=+ss;
+}else{render();fit();initTour();}
+
+/* ===== Guided review (reviewer-only layer, modelled on the Relay guided review) =====
+   Keeps the reviewer's eyes on the phone: the side columns step back, a narration card sits right
+   beside the device, and a dashed ring inside the screen points at what each step is about.
+   Each step sets the version, page, state, screen and scroll, then names a target and an optional "Show me". */
+function initTour(){
+  const TOUR=[
+   {intro:true,chapter:'Before you start',title:'Meet Maya',v:'v2',page:'home',state:'dropped'},
+   {chapter:'The moment',title:'It starts with an alert',v:'v2',page:'alert',state:'dropped',t:'.lk-n',
+    problem:'Members usually learn about a drop from a notification. Reviews describe alerts at night that named no reason.',
+    solution:'The alert names the likely reason in one sentence, with the same words Home uses. Tap it to open Home.'},
+   {chapter:'Today',title:'The drop and its cause sit apart',v:'before',page:'home',state:'dropped',t:'.scorecard',
+    problem:'This is the current app. Maya’s score fell 14 points. The card shows the drop as a red pill and the cause as a separate yellow alert, with nothing linking the two.',
+    solution:'Next, the same moment in the proposed design.'},
+   {chapter:'Home',title:'The score leads the screen',v:'v2',page:'home',state:'dropped',t:'.h2-hero',cmp:'.scorecard',
+    problem:'The score sat in a small gauge inside a card that looked like every other card.',
+    solution:'A full-width header with Borrowell’s segmented green meter. Each break sits where the score band changes.'},
+   {chapter:'Home',title:'The reason sits under the score',v:'v2',page:'home',state:'dropped',t:'.h2-card',cmp:'.scorecard',
+    problem:'About 66 reviews said the score was wrong or dropped without reason.',
+    solution:'What changed names the likely cause first, ranked by Borrowell’s own impact labels.',
+    doLabel:'Open credit balances',do:()=>{tapIn('.h2-card [data-k="util"]');spotSoon('.d2hero')}},
+   {chapter:'Home',title:'When the data itself looks wrong',v:'v2',page:'home',state:'dropped',t:'.wrongq',
+    problem:'Some complaints are not confusion: a score of zero, a year without updates, accounts that are not the member’s.',
+    solution:'“Something doesn’t look right?” sits on Home, not at the bottom of a detail page, and routes to a dispute, to Borrowell, or to a fraud alert.',
+    doLabel:'Open it',do:()=>{tapIn('.wrongq');spotSoon('.sheet.on')}},
+   {chapter:'Home',title:'The info icon explains the score',v:'v2',page:'home',state:'dropped',t:'.h2-src',cmp:'.scorecard .info',cmpDo:()=>tapIn('[data-act="range-modal"]'),
+    problem:'Today the icon opens a modal in legal language about ERS 2.0.',
+    solution:'Now it explains where the score comes from, the five ranges with Maya’s position, and what goes into it.',
+    doLabel:'Open How your score works',do:()=>{tapIn('.h2-src');spotSoon('.sheet.on')}},
+   {chapter:'Home',title:'Nothing on Home was removed',v:'v2',page:'home',state:'dropped',t:'.app > .more',scroll:560,cmp:'.content',cmpScroll:760,
+    problem:'Six of the eleven Home sections promote products, in at least four different card styles.',
+    solution:'All eleven remain, regrouped by intent. Offers follow Maya’s credit, in one carousel with filters and a way to hide each offer.'},
+   {chapter:'Score breakdown',title:'Score and history in one card',v:'v2',page:'breakdown',state:'dropped',t:'.sum2',cmp:'.bigscore',
+    problem:'The credit overview opened with an offers banner and a chart before any reason.',
+    solution:'One large number, one line for the band and the change, then the history. Drag across the chart to see past scores.'},
+   {chapter:'Score breakdown',title:'What moved, labelled by impact',v:'v2',page:'breakdown',state:'dropped',t:'.b2 > .sec',scroll:420,cmp:'.factors',cmpScroll:700,
+    problem:'Six identical factor cards made a small credit check look as serious as rising credit balances.',
+    solution:'Only what changed is listed first, with High impact or Low impact taken from Borrowell’s own ratings.'},
+   {chapter:'Factor detail',title:'Where Maya sits, and why',v:'v2',page:'detail',state:'dropped',t:'.d2hero',cmp:'.stats',
+    problem:'Good, Fair and Needs work looked like tabs, and nothing said what changed.',
+    solution:'The value and status come first, then the change since Nov 13, then a zone bar with a marker.'},
+   {chapter:'Factor detail',title:'Which account moved the number',v:'v2',page:'detail',state:'dropped',t:'.b2 > .sec',scroll:330,cmp:'.acct',
+    problem:'Utilization showed one total, so members could not tell which card raised it.',
+    solution:'Each card shows its own balance, and the gap to 30 percent is shown as a dollar amount.'},
+   {chapter:'Bank scores',title:'Why a bank shows a different number',v:'v2',page:'bank',state:'dropped',t:'.sheet.on',
+    problem:'Members compare their Equifax score with a TransUnion score at their bank and assume Borrowell is wrong. Today there is no page that explains it.',
+    solution:'A new page explains bureaus, formulas and timing. It opens from the score information sheet and the breakdown.'},
+   {chapter:'Bank scores',title:'Check your bank’s number',v:'v2',page:'bank',state:'dropped',t:'.bc',sheetScroll:520,
+    problem:'“On this app my credit score is 696. On my TD bank app my credit score is 736.”',
+    solution:'Maya types the score her bank shows and gets a plain read on the gap. A large gap points her to check both reports.',
+    doLabel:'Try 790',do:()=>{const i=scr.querySelector('#bankScore');if(i){i.value='790';tapIn('[data-act="bank-check"]');}spotSoon('.bc')}},
+   {chapter:'Edge states',title:'When causes can’t be ranked',v:'v2',page:'home',state:'multi',t:'.h2-card',
+    problem:'Equifax does not publish how ERS 2.0 weighs each factor. A confident but wrong cause would cost more trust than no cause.',
+    solution:'When several things change at once, the app lists what changed on the report and says plainly that it can’t tell which one moved the score.'},
+   {chapter:'Edge states',title:'Good news is explained too',v:'v2',page:'home',state:'up',t:'.h2-card',
+    problem:'Explaining only drops makes the feature feel like damage control.',
+    solution:'When the score rises, the app names what likely helped, so Maya can keep doing it.'},
+   {chapter:'Edge states',title:'A large drop',v:'v2',page:'home',state:'big',t:'.h2-card',
+    problem:'Reviews describe panic after large drops, and some suspect fraud.',
+    solution:'Lead with the likely cause and a prompt to check the report for anything unfamiliar.'},
+   {chapter:'Edge states',title:'When Equifax returns no score',v:'v2',page:'home',state:'unavailable',t:'.h2-card',
+    problem:'Members described a score that went from 760 to 0 overnight.',
+    solution:'No zero. The app says it could not get the score, that credit has not changed, and when it will try again.'},
+   {last:true,chapter:'Wrap up',title:'Explain before you sell',v:'v2',page:'home',state:'dropped',
+    problem:'Members could see their score change but not why, and decided the app was wrong.',
+    solution:'The cause now sits next to the number, admits uncertainty, and offers a way out when the data looks wrong. Next: a five-person test against today’s app.'}];
+  const CONTEXT=[['Maya, an invented member','Very good score of 759, down 14 points since Nov 13.'],['Today is Nov 20, 2026','Borrowell updates the Equifax score every week.'],['Two versions','The label above the phone always says which one you see. Steps marked Today show the current app, recreated from screenshots; “See today’s app” flips any step to compare.'],['The data','People, cards and numbers are made up. Score bands are Borrowell’s published ranges.']];
+  let i=-1,min=false,menu=false;
+  const hashStep=()=>{const m=location.hash.match(/^#tour-(\d+)$/);return m?Math.max(0,Math.min(TOUR.length-1,+m[1]-1)):-1;};
+  const panel=document.createElement('aside');panel.className='gr';panel.setAttribute('aria-label','Guided review');document.body.append(panel);
+  const ring=document.createElement('div');ring.className='gr-ring';ring.setAttribute('aria-hidden','true');
+  // keep the ring alive across product re-renders
+  const _render=render;render=function(){_render();if(i>=0)scr.appendChild(ring);};
+  window.tapIn=sel=>{const n=scr.querySelector(sel);if(n)n.click();};
+  window.spotSoon=sel=>{setTimeout(()=>{TOUR[i]._t=sel;spot();},380);};
+  let cmpOn=false;
+  function setTo(st){
+    const v=cmpOn&&st.cmp?'before':st.v;
+    S.v=v;S.page=st.page;S.state=st.state;S.anim[st.page+'-'+st.state]=true;S.bankIn='';applyPage();render();
+    const ap=scr.querySelector('#app');if(ap)ap.scrollTop=(cmpOn&&st.cmp?st.cmpScroll:st.scroll)||0;
+    const sh=scr.querySelector('.sheet.on');if(sh&&st.sheetScroll)sh.scrollTop=st.sheetScroll;
+    if(cmpOn&&st.cmpDo)st.cmpDo();
+    verTag();
+  }
+  const tag=document.createElement('div');tag.className='gr-ver';
+  function verTag(){const w=document.getElementById('dwrap');if(i<0){tag.remove();return;}if(!tag.parentNode)w.parentNode.insertBefore(tag,w);
+    const cur=S.v==='before';tag.className='gr-ver '+(cur?'cur':'new');tag.textContent=cur?'Current app · recreated from screenshots':'Proposed design';}
+  function go(n){if(n<0||n>=TOUR.length)return;i=n;menu=false;cmpOn=false;const st=TOUR[i];delete st._t;
+    document.body.classList.add('touring');fit();setTo(st);try{history.replaceState(null,'','#tour-'+(i+1))}catch(e){}
+    draw();requestAnimationFrame(()=>{spot();place();});setTimeout(()=>{spot();place();},320);}
+  function exit(){i=-1;document.body.classList.remove('touring');ring.remove();tag.remove();try{history.replaceState(null,'',location.pathname)}catch(e){}render();fit();launch();}
+  function spot(){const st=TOUR[i];const sel=st&&(st._t||(cmpOn&&st.cmp?st.cmp:st.t));const t=sel&&!min?scr.querySelector(sel):null;
+    if(!t){ring.classList.remove('on');return;}
+    if(!ring.parentNode)scr.appendChild(ring);
+    const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||1;
+    const R=scr.getBoundingClientRect(),r=t.getBoundingClientRect(),pad=6;
+    let top=(r.top-R.top)/s-pad,left=(r.left-R.left)/s-pad,w=r.width/s+pad*2,h=r.height/s+pad*2;
+    top=Math.max(4,top);h=Math.min(h,852-top-4);left=Math.max(4,left);w=Math.min(w,393-left-4);
+    Object.assign(ring.style,{top:top+'px',left:left+'px',width:w+'px',height:h+'px'});ring.classList.add('on');}
+  function place(){if(i<0)return;const d=document.getElementById('dwrap').getBoundingClientRect();
+    if(innerWidth<900){panel.style.left=panel.style.top='';return;}
+    const r=ring.classList.contains('on')?ring.getBoundingClientRect():null;
+    const ph=panel.offsetHeight||300;let top=r?r.top+r.height/2-ph/2:d.top+d.height/2-ph/2;
+    top=Math.max(16,Math.min(innerHeight-ph-16,top));
+    panel.style.left=Math.min(innerWidth-panel.offsetWidth-16,d.right+28)+'px';panel.style.top=top+'px';}
+  const btn=(label,k,primary,extra='')=>`<button class="gr-b ${primary?'gr-b--p':''}" data-g="${k}" ${extra}>${label}</button>`;
+  function draw(){
+    if(i<0)return;const st=TOUR[i];
+    if(min){panel.className='gr gr--min';panel.innerHTML=`<span>Guided review · ${i+1} of ${TOUR.length}</span>${btn('Resume','open',true)}`;return;}
+    panel.className='gr';
+    let lastCh=null;
+    const list=menu?`<div class="gr-menu" role="listbox" aria-label="All steps">${TOUR.map((x,n)=>{const ch=x.chapter!==lastCh?`<span class="gr-menu-ch">${x.chapter}</span>`:'';lastCh=x.chapter;return `${ch}<button class="gr-menu-i" role="option" aria-selected="${n===i}" data-jump="${n}">${n+1}. ${x.title}</button>`}).join('')}</div>`:'';
+    panel.innerHTML=`${list}<div class="gr-top"><span class="gr-badge">${st.chapter} · ${i+1} of ${TOUR.length}</span><button class="gr-x" data-g="exit" aria-label="Exit guided review">×</button></div>
+     <h2 class="gr-title">${st.title}</h2>
+     ${st.intro?`<p class="gr-p">This review walks through one member’s score change, first in today’s app, then in the proposed design.</p><ul class="gr-facts">${CONTEXT.map(c=>`<li><b>${c[0]}</b>${c[1]}</li>`).join('')}</ul>`
+       :`<p class="gr-ps"><span class="gr-l">Problem</span>${st.problem}</p><p class="gr-ps"><span class="gr-l">${st.chapter==='Today'?'Next':'Solution'}</span>${st.solution}</p>`}
+     <div class="gr-ticks" aria-hidden="true">${TOUR.map((x,n)=>`<span class="${n<i?'d':n===i?'on':''}"></span>`).join('')}</div>
+     <div class="gr-ctl"><span>${btn('←','prev',false,`aria-label="Back" ${i===0?'disabled':''}`)}${btn('All steps','menu',false,`aria-expanded="${menu}"`)}${btn('–','min',false,'aria-label="Minimise"')}</span>
+     <span>${st.cmp?btn(cmpOn?'See the proposed design':'See today’s app','cmp',false,`aria-pressed="${cmpOn}"`):''}${st.do&&!cmpOn?btn(st.doLabel,'do'):''}${st.intro?btn('Start','next',true):st.last?btn('Explore freely','exit',true):btn('Next','next',true)}</span></div>`;
+  }
+  panel.addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(j){go(+j.dataset.jump);return;}
+    const b=e.target.closest('[data-g]');if(!b)return;const k=b.dataset.g;
+    if(k==='next')go(i+1);else if(k==='prev')go(i-1);else if(k==='exit')exit();
+    else if(k==='menu'){menu=!menu;draw();place();const a=panel.querySelector('[aria-selected="true"]');if(a)a.scrollIntoView({block:'center'});}
+    else if(k==='min'){min=true;draw();spot();place();}else if(k==='open'){min=false;draw();spot();place();}
+    else if(k==='do'){TOUR[i].do();setTimeout(()=>{spot();place();},420);}
+    else if(k==='cmp'){cmpOn=!cmpOn;delete TOUR[i]._t;setTo(TOUR[i]);draw();setTimeout(()=>{spot();place();},120);}});
+  document.addEventListener('keydown',e=>{if(i<0)return;if(e.key==='ArrowRight')go(i+1);else if(e.key==='ArrowLeft')go(i-1);else if(e.key==='Escape'){if(menu){menu=false;draw()}else{min=!min;draw();spot();place();}}});
+  // reviewer taps inside the phone: keep the ring on the step target if it still exists
+  scr.addEventListener('click',()=>setTimeout(()=>{if(i>=0){spot();place();}},60));
+  scr.addEventListener('scroll',()=>{if(i>=0)spot();},true);
+  addEventListener('resize',()=>{if(i>=0){spot();place();}});
+  function launch(){
+    let st;try{st=sessionStorage.getItem('grLaunch')}catch(e){st=null}
+    panel.className='gr gr-launch'+(st==='min'?' gr--min':'');
+    panel.innerHTML=st==='min'?`<span>Guided review</span>${btn('Start','start',true)}`
+     :`<div class="gr-top"><span class="gr-badge">For reviewers</span><button class="gr-x" data-l="later" aria-label="Not now">×</button></div><h2 class="gr-title">Take the guided review</h2><p class="gr-p">${TOUR.length-1} short steps through today’s app and the proposed design, with the reason behind each change.</p><div class="gr-ctl"><span></span><span>${btn('Not now','later')}${btn('Start','start',true)}</span></div>`;
+    panel.style.left=panel.style.top='';}
+  panel.addEventListener('click',e=>{const k=e.target.closest('[data-g="start"],[data-l="later"]');if(!k)return;
+    if(k.dataset.l==='later'){try{sessionStorage.setItem('grLaunch','min')}catch(err){}launch();}
+    else{try{sessionStorage.removeItem('grLaunch')}catch(err){}go(0);}});
+  const h=hashStep();if(h>=0)go(h);else launch();
+}
+</script>
+
+</head></html>

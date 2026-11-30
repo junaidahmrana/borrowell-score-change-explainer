@@ -1,0 +1,5 @@
+Downloaded 21 Nov 2026 from borrowell.com (public site assets):
+- borrowell-logo-colour.png: images.ctfassets.net/.../Borrowell_logo_no_tagline_colour.png (homepage header)
+- borrowell-app-icon-192.png: https://borrowell.com/icons/icon-192x192.png (web app icon)
+No official line or SVG version of the mark was found online (web search + site source). The prototype tab icon is a hand-drawn outline of this mark, matching the outlined "B" in the live app tab bar (screen 01).
+Trademark of Borrowell Inc. Reference only; not for publication outside the clearly labelled concept.

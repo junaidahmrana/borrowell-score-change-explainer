@@ -1,0 +1,366 @@
+<meta charset="utf-8">
+<title>Borrowell Pain Point Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (≈760px) with wide tables allowed to scroll; summary first, evidence and logs after. */
+:root{
+  --bg:#f5f7f6; --surface:#ffffff; --ink:#14201d; --muted:#53625e; --line:#d9e1de;
+  --accent:#0d6b5f; --accent-soft:#e2f0ec;
+  --crit:#b42318; --crit-soft:#fdecea; --high:#b54708; --high-soft:#fef0e1; --mod:#8a6d00; --mod-soft:#fbf5d8; --low:#3e5a53; --low-soft:#e8eeec;
+  --f-display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Public Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1614; --surface:#16201d; --ink:#e3ebe8; --muted:#9db0aa; --line:#2a3834;
+  --accent:#5cc7b4; --accent-soft:#173a33;
+  --crit:#ff8a80; --crit-soft:#3a1a17; --high:#ffb370; --high-soft:#3a2714; --mod:#e6cd5c; --mod-soft:#33300f; --low:#a9c2bb; --low-soft:#1f2c28; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1614; --surface:#16201d; --ink:#e3ebe8; --muted:#9db0aa; --line:#2a3834;
+  --accent:#5cc7b4; --accent-soft:#173a33;
+  --crit:#ff8a80; --crit-soft:#3a1a17; --high:#ffb370; --high-soft:#3a2714; --mod:#e6cd5c; --mod-soft:#33300f; --low:#a9c2bb; --low-soft:#1f2c28; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+main{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:16px;min-width:0}
+h1,h2,h3{font-family:var(--f-display);line-height:1.2;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,5vw,2.75rem)}
+h2{font-size:1.6rem;padding-top:8px;border-top:2px solid var(--ink)}
+h3{font-size:1.15rem}
+p{margin:0;max-width:68ch}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.15rem;color:var(--ink)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:.82em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:.88rem;color:var(--muted)}
+.callout{background:var(--accent-soft);border-radius:10px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.callout strong{color:var(--accent)}
+ul,ol{margin:0;padding-left:1.25em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-family:var(--f-display);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.kpi span{font-size:.85rem;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.crit{background:var(--crit-soft);color:var(--crit)} .high{background:var(--high-soft);color:var(--high)}
+.mod{background:var(--mod-soft);color:var(--mod)} .low{background:var(--low-soft);color:var(--low)}
+.ok{background:var(--accent-soft);color:var(--accent)}
+.bars{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.bar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 44px;gap:12px;align-items:center;font-size:.88rem}
+.bar .track{height:14px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:3px}
+.bar .fill.focus{background:var(--high)}
+.bar .n{font-variant-numeric:tabular-nums;text-align:right;font-family:var(--f-mono);font-size:.82rem}
+.legend{font-size:.8rem;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.theme{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.theme header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+.ev{list-style:none;padding:0;gap:10px}
+.ev li{border-left:3px solid var(--line);padding-left:12px;font-size:.92rem}
+.ev .src{display:block;font-family:var(--f-mono);font-size:.74rem;color:var(--muted)}
+.decision{display:grid;grid-template-columns:56px 1fr;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.decision:last-child{border-bottom:0}
+.decision .id{font-family:var(--f-mono);font-weight:500;color:var(--accent)}
+.decision p{font-size:.94rem}
+.steps{counter-reset:s;list-style:none;padding:0;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:10px}
+.steps li::before{content:counter(s);font-family:var(--f-mono);font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:6px;height:28px;display:grid;place-items:center}
+footer{font-size:.82rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:520px){.bar{grid-template-columns:1fr 40px}.bar .label{grid-column:1/-1}}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">Independent UX research · Desk study · November 2026</span>
+  <h1>Borrowell Pain Point Audit</h1>
+  <p class="lede">What Canadians said about the Borrowell app in public reviews from November 2023 to November 2026, which problems hurt most, and a micro project for a Product Designer to own.</p>
+  <div class="meta">
+    <span>Window: Nov 2023 – Nov 2026</span><span>Read on: 21 Nov 2026</span><span>Not affiliated with Borrowell</span>
+  </div>
+</header>
+
+<section aria-labelledby="summary">
+  <h2 id="summary">Summary</h2>
+  <div class="kpis">
+    <div class="kpi"><b>1,296</b><span>store reviews pulled (500 App Store, 796 Google Play)</span></div>
+    <div class="kpi"><b>~396</b><span>verified negative reviews coded by theme</span></div>
+    <div class="kpi"><b>4.6–4.8★</b><span>headline ratings: most members are satisfied</span></div>
+    <div class="kpi"><b>20 / 20</b><span>cited reviews re-checked against the source</span></div>
+  </div>
+  <p>Borrowell's ratings are strong, and praise centres on a free, easy weekly score. The negative reviews cluster into a few repeating problems:</p>
+  <ol>
+    <li><strong>Getting in.</strong> Login loops, Face ID loops, bot-check blocks and reset codes that never arrive are the largest complaint (~110 reviews). They are still being reported in October 2026.</li>
+    <li><strong>"Why is my score different?"</strong> Members compare Borrowell's Equifax score with the TransUnion-based scores their bank or other apps show, and read the gap as an error (~66).</li>
+    <li><strong>Paying for Credit Builder and Rent Advantage.</strong> The highest-stakes complaints: members can't find how to cancel, are charged after cancelling, or don't know what they get back. Rent payments go unrecorded. Billing is the largest BBB category, at 17 of 35 complaints in three years (~50 reviews across both products).</li>
+    <li><strong>Trust in offers.</strong> "Excellent chance" or "pre-qualified" offers end in declines and hard inquiries (~26). Upsell clutter and email volume add to the feeling of a sales funnel (~54).</li>
+  </ol>
+  <div class="callout">
+    <span class="eyebrow">Recommended micro project</span>
+    <p><strong>A "Manage my membership" hub for Credit Builder and Rent Advantage.</strong> One place to see plan status, next charge, reporting progress and what happens if you cancel. It includes a self-serve cancel flow with an honest pause/stay step and a guard so that deleting an account can't leave a subscription running.</p>
+    <p>It ranked first on a six-factor rubric (<a href="#project">see scoring</a>). It is fully design-owned, maps to both products named in the job posting, and has measurable outcomes: billing complaints, support tickets and retention from "pause".</p>
+  </div>
+</section>
+
+<section aria-labelledby="method">
+  <h2 id="method">Method and sources</h2>
+  <p>This is a desk study of public, self-selected feedback; no interviews were run. Written reviews over-represent problems. Recent 1–2★ written reviews make up about 25–32% of the sample, while the headline ratings are 4.7–4.8★. The study shows <em>which</em> problems recur and how severe they are, not how common they are across all 4 million members.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Source</th><th>Coverage</th><th>How it was read</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://apps.apple.com/ca/app/borrowell/id1445507308" target="_blank" rel="noopener">Apple App Store (CA)</a></td><td>500 most recent reviews, Jan 2024 – Nov 2026; all 134 rated 1–3★ coded. 4.8★ / 70K ratings.</td><td>Apple's public review feed (<span class="mono">itunes.apple.com/ca/rss/customerreviews/…/id=1445507308</span>), capped at 500</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove" target="_blank" rel="noopener">Google Play</a></td><td>796 reviews, Nov 2023 – Nov 2026; 223 substantive 1–2★ coded. 4.7★ / ~31.7K reviews.</td><td>Play's public review endpoint, newest first. Each citation deep-links by reviewId.</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td><a href="https://ca.trustpilot.com/review/borrowell.com" target="_blank" rel="noopener">Trustpilot</a></td><td>TrustScore 4.6, 250 reviews; ~26 negative in window</td><td>Star-filtered list pages</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td><a href="https://www.bbb.org/ca/on/toronto/profile/loans/borrowell-inc-0107-1338021/complaints" target="_blank" rel="noopener">Better Business Bureau</a></td><td>A+; 35 complaints in 3 yrs (Billing Issues 17, Order 8, Customer Service 5, Sales/Advertising 3, Service/Repair 2)</td><td>Complaint and review pages</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td>PissedConsumer, BudgetForums, MooseMoney, Hoyes, Newswire, Fintech.ca, borrowell.com</td><td>Supporting posts, expert commentary, company facts</td><td>Page fetch (model summary; quotes re-checked where used)</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us" target="_blank" rel="noopener">Borrowell Help Centre</a></td><td>Five articles on cancelling, account deletion, "Is Credit Builder a loan?" and login, including each article's "was this helpful" votes</td><td>Opened in a browser on 21 Nov 2026; the help centre blocks plain automated fetches</td><td><span class="pill ok">Verified</span></td></tr>
+      <tr><td>Reddit, RedFlagDeals, Quora</td><td>Community discussion</td><td>Blocked to automated access (Reddit crawler block, RFD 402 paywall, Quora 403). Reddit is also blocked in the research browser.</td><td><span class="pill crit">Not covered</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:.9rem">Raw data (App Store feed pages, Google Play reviews as JSON) is saved alongside this report in <span class="mono">research/raw-data/</span> so every count can be re-run.</p>
+</section>
+
+<section aria-labelledby="themes">
+  <h2 id="themes">Pain point themes</h2>
+  <p>Theme counts are manual tallies of verified negative reviews across the App Store, Google Play, Trustpilot and BBB (±10%). One review can carry several themes. An independent keyword count over the store reviews gives the same order at the top (login 95, score mismatch 57).</p>
+  <div class="bars" role="img" aria-label="Bar chart of verified negative reviews by theme. Login 110, score mismatch 66, paid membership 50, emails and alerts 30, approval odds 26, upsell 24, stale data 24, support 24, bugs 18, fraud and privacy 16, sign-up 9, account deletion 9.">
+    <div class="bar"><span class="label">Login &amp; authentication</span><div class="track"><div class="fill" style="width:100%"></div></div><span class="n">~110</span></div>
+    <div class="bar"><span class="label">Score differs / unexplained drops</span><div class="track"><div class="fill" style="width:60%"></div></div><span class="n">~66</span></div>
+    <div class="bar"><span class="label">Credit Builder &amp; Rent Advantage</span><div class="track"><div class="fill focus" style="width:45.5%"></div></div><span class="n">~50</span></div>
+    <div class="bar"><span class="label">Emails &amp; false alerts</span><div class="track"><div class="fill" style="width:27.3%"></div></div><span class="n">~30</span></div>
+    <div class="bar"><span class="label">"Excellent chance" then declined</span><div class="track"><div class="fill" style="width:23.6%"></div></div><span class="n">~26</span></div>
+    <div class="bar"><span class="label">Upsell &amp; ad clutter</span><div class="track"><div class="fill" style="width:21.8%"></div></div><span class="n">~24</span></div>
+    <div class="bar"><span class="label">Stale report data</span><div class="track"><div class="fill" style="width:21.8%"></div></div><span class="n">~24</span></div>
+    <div class="bar"><span class="label">Support reachability</span><div class="track"><div class="fill" style="width:21.8%"></div></div><span class="n">~24</span></div>
+    <div class="bar"><span class="label">Other bugs &amp; crashes</span><div class="track"><div class="fill" style="width:16.4%"></div></div><span class="n">~18</span></div>
+    <div class="bar"><span class="label">Fraud, privacy, unknown inquiries</span><div class="track"><div class="fill" style="width:14.5%"></div></div><span class="n">~16</span></div>
+    <div class="bar"><span class="label">Sign-up &amp; ID verification</span><div class="track"><div class="fill" style="width:8.2%"></div></div><span class="n">~9</span></div>
+    <div class="bar"><span class="label">Account deletion</span><div class="track"><div class="fill" style="width:8.2%"></div></div><span class="n">~9</span></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>Theme</span><span><i style="background:var(--high)"></i>Chosen micro project area</span><span>Paid-membership bar merges Credit Builder/subscription (~26) and Rent Advantage (~24); overlap is small.</span></div>
+  </div>
+
+  <h3>Severity × frequency triage</h3>
+  <p class="muted" style="font-size:.92rem">Severity follows a standard four-level usability scale (Critical = blocks the task, High = may abandon or causes harm, Moderate = workaround exists, Low = friction). Frequency is the share of ~396 negative reviews: High ≥30%, Moderate 11–29%, Low ≤10%.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Theme</th><th>Severity</th><th>Frequency</th><th>Tier</th><th>Why that severity</th></tr></thead>
+    <tbody>
+      <tr><td>Login &amp; authentication</td><td><span class="pill crit">Critical</span></td><td>High (~28%)</td><td>1</td><td>Member cannot reach anything; some locked out for months</td></tr>
+      <tr><td>Credit Builder &amp; Rent Advantage</td><td><span class="pill crit">Critical</span></td><td>Moderate (~13%)</td><td>1</td><td>Real money lost, and missed rent reporting can hurt the credit file the product is meant to build</td></tr>
+      <tr><td>"Excellent chance" then declined</td><td><span class="pill high">High</span></td><td>Low (~7%)</td><td>2</td><td>Leaves a hard inquiry on the member's file</td></tr>
+      <tr><td>Fraud, privacy, unknown inquiries</td><td><span class="pill crit">Critical</span></td><td>Low (~4%)</td><td>2</td><td>Identity risk; no phone channel to report it</td></tr>
+      <tr><td>Score differs / unexplained drops</td><td><span class="pill mod">Moderate</span></td><td>Moderate (~17%)</td><td>2</td><td>Erodes trust in the core product; explanation exists but isn't where members look</td></tr>
+      <tr><td>Support reachability</td><td><span class="pill high">High</span></td><td>Low (~6%)</td><td>2</td><td>Amplifies every other theme; email and AI chatbot only</td></tr>
+      <tr><td>Emails, upsell, stale data, bugs</td><td><span class="pill low">Low–Mod</span></td><td>Low–Mod</td><td>3</td><td>Annoying, with workarounds</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="evidence">
+  <h2 id="evidence">Evidence by theme</h2>
+  <p>Each row links to the source. Google Play links open the exact review. Apple has no per-review web link, so App Store items cite the review ID from Apple's feed. Quotes are short and verbatim.</p>
+
+  <article class="theme">
+    <header><h3>Credit Builder &amp; Rent Advantage</h3><span class="pill crit">Critical · Tier 1</span></header>
+    <p>Three distinct failures show up here:</p>
+    <ul>
+      <li>Members can't find how to stop paying.</li>
+      <li>Members think they cancelled, or deleted their account, and are still charged.</li>
+      <li>Members don't know what they get back from Credit Builder.</li>
+    </ul>
+    <p>Borrowell's help centre confirms how this works today:</p>
+    <ul>
+      <li><strong>Credit Builder</strong> has no self-serve cancel: members are asked to "contact us with your request to cancel".</li>
+      <li><strong>Rent Advantage</strong> is cancelled in a Stripe portal, reached through a gear icon and then "Subscription and Payment method". The article warns that members who cancel "may not be able to re-subscribe".</li>
+      <li><strong>Deactivating or deleting</strong> an account "won't stop the subscription" for either product.</li>
+      <li><strong>No money back:</strong> the "Is Credit Builder a loan?" article says members receive no money at approval or at the end of the term.</li>
+    </ul>
+    <p>The articles' own "was this helpful" votes show members aren't getting what they need:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Help Centre article</th><th>Found helpful</th><th>Share</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us/articles/7585513769876" target="_blank" rel="noopener">How do I deactivate or delete my Borrowell account?</a></td><td class="num">332 of 1,384</td><td class="num">24%</td></tr>
+        <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us/articles/48567757685396" target="_blank" rel="noopener">Login and Password Reset Issues</a></td><td class="num">6 of 25</td><td class="num">24%</td></tr>
+        <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us/articles/6103809224596" target="_blank" rel="noopener">I want to cancel Credit Builder. What do I do?</a></td><td class="num">400 of 855</td><td class="num">47%</td></tr>
+        <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us/articles/7765063982740" target="_blank" rel="noopener">How do I cancel Rent Advantage?</a></td><td class="num">133 of 259</td><td class="num">51%</td></tr>
+        <tr><td><a href="https://helpcentre.borrowell.com/hc/en-us/articles/6082480147988" target="_blank" rel="noopener">Is Credit Builder a loan?</a></td><td class="num">310 of 456</td><td class="num">68%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:.9rem">Votes read 21 Nov 2026. In the help centre's search results, "I want to cancel Credit Builder" carried the lowest net vote score of the 10 results shown (−55). The 1,384 votes on the deletion article are the largest volume seen, which suggests many members look for a way out through deletion.</p>
+    <ul class="ev">
+      <li>"No cancel subscription button" — email requests went unanswered.<span class="src">App Store · 1★ · Oct 2026 · review ID 14712373156</span></li>
+      <li>Thought they had cancelled after 3 months; billed every two weeks for 9 more months.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=e19aac37-4831-448b-9012-102262014afb" target="_blank" rel="noopener">Google Play · 1★ · Oct 2026</a></span></li>
+      <li>"cant find how to stop my subscription. purposely done so"<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=ec2a16c0-e6f8-42c3-b625-255f7c574cd0" target="_blank" rel="noopener">Google Play · 1★ · Oct 2025</a></span></li>
+      <li>"Tried to cancel credit builder in January. Still trying to cancel it in April."<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=0156c23e-a5de-41c3-973f-2e6a2bffd76c" target="_blank" rel="noopener">Google Play · 1★ · Apr 2024</a></span></li>
+      <li>Deleted account, still charged $10/month.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=657b9f6e-e3c7-4b08-9a61-239eb8613d8f" target="_blank" rel="noopener">Google Play · 1★ · Dec 2023</a></span></li>
+      <li>Cancelled Credit Builder expecting money back; told there is no refund after a policy change.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=755991de-b8e7-4695-b19a-04b448829fed" target="_blank" rel="noopener">Google Play · 1★ · Sep 2026</a> · also BBB Aug 2025 (&gt;$600 not refunded) and BBB Jun 2025 (sold as a 0% APR loan but no funds paid out)</span></li>
+      <li>Rent Advantage "repeatedly fails to report your rent payment"; screenshot uploads fail.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=758b5b29-4d66-4c53-9475-3a5b9cb55e3f" target="_blank" rel="noopener">Google Play · 1★ · Jan 2024</a> · also <a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=622e1dc8-e6e2-442d-894e-8387e574efa4" target="_blank" rel="noopener">Feb 2025</a>, <a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=d77f3b69-5a1e-43f3-bb6c-c229a46cd597" target="_blank" rel="noopener">Aug 2026</a></span></li>
+      <li>Charged $11.30 for Rent Advantage five days after cancelling.<span class="src"><a href="https://www.bbb.org/ca/on/toronto/profile/loans/borrowell-inc-0107-1338021/complaints" target="_blank" rel="noopener">BBB · Billing · Jun 2026</a></span></li>
+    </ul>
+    <p class="muted" style="font-size:.9rem">Context: <a href="https://borrowell.com/credit-builder" target="_blank" rel="noopener">Credit Builder</a> starts at $5 biweekly, has a 48-month term at 0% APR, is reported to Equifax only, and carries no cancellation fee. The page does not say what members get back when they cancel or finish. <a href="https://borrowell.com/rent-advantage" target="_blank" rel="noopener">Rent Advantage</a> is $10/month, plus $99 for past rent ($8 and $69 when bundled). Borrowell reports average gains of +41 points (Credit Builder) and +32 (Rent Advantage), but only for narrow cohorts (<a href="https://www.newswire.ca/news-releases/four-million-members-and-87-million-points-borrowell-celebrates-a-decade-of-helping-canadians-understand-and-grow-their-credit-802298163.html" target="_blank" rel="noopener">press release, Jun 2026</a>).</p>
+  </article>
+
+  <article class="theme">
+    <header><h3>Login &amp; authentication</h3><span class="pill crit">Critical · Tier 1</span></header>
+    <p>Reports rose in 2025 and continue into 2026: Face ID loops (iOS, Jul–Aug 2025), rate-limit and VPN blocks (Sep–Oct 2025), and login loops (Oct 2026). Borrowell's <a href="https://helpcentre.borrowell.com/hc/en-us/articles/48567757685396" target="_blank" rel="noopener">help article</a> explains that a "Verify You Are Human" check runs at login, and that autofill plus tapping Sign In before the check loads produces a false "Incorrect Credentials" error and reset loops. Only 6 of 25 readers found the article helpful. The fix it describes (disable Sign In until verification succeeds) is a design-solvable piece of a mostly engineering problem.</p>
+    <ul class="ev">
+      <li>Login loops back to the start screen.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=af459805-541f-4455-ade1-de08823a96de" target="_blank" rel="noopener">Google Play · 1★ · Oct 2026</a></span></li>
+      <li>"I can't receive a verification code to reset my password"<span class="src">App Store · 1★ · Nov 2026 · review ID 14804757404</span></li>
+      <li>Must disable VPN to log in after a security change.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=80704b8d-4490-4080-88e8-c0827b040d25" target="_blank" rel="noopener">Google Play · 1★ · Oct 2025</a></span></li>
+      <li>Login blocked with "error 1015 rate limited"; support email unanswered.<span class="src">App Store · 1★ · Sep 2025 · review ID 13161670731</span></li>
+      <li>"Why are you asking my password after face ID" — unfixed for years.<span class="src">App Store · 1★ · Jun 2026 · review ID 14207089620</span></li>
+    </ul>
+  </article>
+
+  <article class="theme">
+    <header><h3>"Why is my score different?"</h3><span class="pill mod">Moderate · Tier 2</span></header>
+    <p>Borrowell shows Equifax Risk Score 2.0, while most banks and apps show TransUnion. In an independent same-day test, Borrowell matched the Equifax report exactly (849) while TransUnion-based tools read 891–900 (<a href="https://www.moosemoney.com/are-borrowell-credit-karma-accurate/" target="_blank" rel="noopener">MooseMoney, Sep 2025</a>). Borrowell's store replies explain this, but only after a member has already posted a 1★ review.</p>
+    <ul class="ev">
+      <li>Score 40 points below TD/TransUnion.<span class="src">App Store · 1★ · Nov 2024 · review ID 11968578062</span></li>
+      <li>"equifax score only, beware"<span class="src">App Store · 3★ · Jun 2026 · review ID 14136139303</span></li>
+      <li>Score alert showed a drop from 760+ to 0 overnight.<span class="src">App Store · 1★ · Oct 2026 · review ID 14660003864</span></li>
+      <li>Late-night alert reported 19 report changes that didn't exist.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=12d65797-9baf-4568-9094-c4a108f50d3c" target="_blank" rel="noopener">Google Play · 1★ · Dec 2025</a></span></li>
+      <li>Score not updated in over a year.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=21bf2ef2-61ce-48a5-aa7c-c3ed92d6182d" target="_blank" rel="noopener">Google Play · 1★ · Jan 2026</a></span></li>
+    </ul>
+  </article>
+
+  <article class="theme">
+    <header><h3>Offers, approval odds and upsell</h3><span class="pill high">High · Tier 2</span></header>
+    <ul class="ev">
+      <li>"Prequalified" CIBC card declined, leaving a hard inquiry.<span class="src">App Store · 1★ · Dec 2024 · review ID 12038628596</span></li>
+      <li>"Excellent chance" products declined twice.<span class="src">App Store · 2★ · Mar 2025 · review ID 12444903384</span></li>
+      <li>Approval chances described as misleading.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=e3cf056f-2e77-498b-99f7-7449034e7678" target="_blank" rel="noopener">Google Play · 1★ · Oct 2025</a></span></li>
+      <li>"Please remove the giant 'APPLY NOW' button from the center of the dashboard."<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=98a1b7f8-516d-466a-9b9b-40a851b64253" target="_blank" rel="noopener">Google Play · 1★ · May 2025</a></span></li>
+    </ul>
+  </article>
+
+  <article class="theme">
+    <header><h3>Support, fraud and email</h3><span class="pill high">High · Tier 2</span></header>
+    <ul class="ev">
+      <li>Support is an AI chatbot with no human follow-up.<span class="src"><a href="https://play.google.com/store/apps/details?id=com.borrowell.strangelove&amp;reviewId=e4b8f234-a898-448f-b25f-28368f2e859f" target="_blank" rel="noopener">Google Play · 1★ · Sep 2026</a></span></li>
+      <li>Someone opened an account with their identity; there is no phone line to report it.<span class="src"><a href="https://ca.trustpilot.com/review/borrowell.com?stars=1" target="_blank" rel="noopener">Trustpilot · 1★ · Feb 2026</a></span></li>
+      <li>Twin sister's accounts appeared on their report.<span class="src">App Store · 1★ · Feb 2025 · review ID 12315968975</span></li>
+      <li>Can't stop marketing emails; unsubscribe needs a login code that never arrives.<span class="src"><a href="https://ca.trustpilot.com/review/borrowell.com?sort=recency" target="_blank" rel="noopener">Trustpilot · 1★ · Nov 2026</a></span></li>
+    </ul>
+  </article>
+
+  <h3>What members value</h3>
+  <p>Among 4–5★ reviews (366 App Store, 510 Google Play), the most common praise is:</p>
+  <ul>
+    <li>ease of use (~126)</li>
+    <li>score tracking (~120)</li>
+    <li>free with no score impact (~58)</li>
+    <li>Credit Builder or Rent Advantage actually helping (~69)</li>
+    <li>clear tips (~54)</li>
+    <li>rewards that paid out (~38)</li>
+  </ul>
+  <p>Trustpilot praise centres on fast email support. Any redesign should protect the simplicity of the weekly score.</p>
+</section>
+
+<section aria-labelledby="project" id="project">
+  <h2>Micro project: "Manage my membership"</h2>
+  <h3>How the candidates scored</h3>
+  <p class="muted" style="font-size:.92rem">Each candidate is scored 1–5 on six factors, equally weighted (max 30):</p>
+  <ul class="muted" style="font-size:.92rem">
+    <li><strong>Frequency:</strong> how often the problem appears in reviews.</li>
+    <li><strong>Severity:</strong> how much harm it causes.</li>
+    <li><strong>Design-ownable:</strong> whether a designer can solve it without backend or model changes.</li>
+    <li><strong>Role fit:</strong> how closely it matches the job posting.</li>
+    <li><strong>Feasible:</strong> whether it can be done in 1–2 weeks from outside the company.</li>
+    <li><strong>Business impact:</strong> its effect on revenue, trust or support costs.</li>
+  </ul>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Candidate</th><th>Freq</th><th>Sev</th><th>Own</th><th>Fit</th><th>Feas</th><th>Impact</th><th>Total</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Membership hub + self-serve cancel (Credit Builder, Rent Advantage)</strong></td><td class="num">3</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">4</td><td class="num">5</td><td class="num"><strong>27</strong></td></tr>
+      <tr><td>Score-change explainer ("why is my score different / why did it drop")</td><td class="num">4</td><td class="num">3</td><td class="num">5</td><td class="num">4</td><td class="num">5</td><td class="num">4</td><td class="num">25</td></tr>
+      <tr><td>Sign-in recovery flow</td><td class="num">5</td><td class="num">5</td><td class="num">2</td><td class="num">3</td><td class="num">3</td><td class="num">5</td><td class="num">23</td></tr>
+      <tr><td>Honest approval-odds card</td><td class="num">2</td><td class="num">4</td><td class="num">3</td><td class="num">3</td><td class="num">4</td><td class="num">3</td><td class="num">19</td></tr>
+      <tr><td>Email and alert preferences</td><td class="num">3</td><td class="num">2</td><td class="num">4</td><td class="num">2</td><td class="num">5</td><td class="num">2</td><td class="num">18</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Problem statement</h3>
+  <p>Identify and remove the barriers that stop Credit Builder and Rent Advantage members from understanding, managing and ending their plan. Today those barriers lead to charges after cancelling, BBB billing complaints and 1★ reviews.</p>
+
+  <h3>What it would include</h3>
+  <ol class="steps">
+    <li><div><strong>Current-state journey map</strong> for "I want to stop paying". Built from the review evidence and Borrowell's published help and terms: where members look first (settings, account deletion), what they expect (a button, money back), and where they get stuck (email-only Credit Builder cancellation, a Stripe portal behind "payment method").</div></li>
+    <li><div><strong>Membership hub screen</strong> covering both products:
+      <ul>
+        <li>plan status and next charge date</li>
+        <li>payments reported to Equifax so far</li>
+        <li>payment method</li>
+        <li>a plain-language "What happens if I cancel" panel (tradeline closes, no fee, what you do and don't get back)</li>
+      </ul></div></li>
+    <li><div><strong>Self-serve cancel flow</strong> with one honest retention step: pause or switch to a cheaper plan, shown with the member's own progress. It ends with a confirmation screen and an emailed receipt stating the final charge date.</div></li>
+    <li><div><strong>Account deletion guard.</strong> If a subscription is active, the deletion flow lists it and offers to cancel it first.</div></li>
+    <li><div><strong>Rent payment status</strong> inside the hub. Each month shows reported, pending or needs proof, with a clear path to fix it. This covers the "my rent wasn't recorded" complaints.</div></li>
+    <li><div><strong>Test plan.</strong> A 5-person unmoderated test with the tasks "Find out when you'll next be charged", "Stop your Rent Advantage plan" and "Find out what you'll get back if you cancel Credit Builder". Success means at least 80% task completion and a Single Ease Question score of at least 5.5.</div></li>
+  </ol>
+
+  <h3>How Borrowell could measure it</h3>
+  <ul>
+    <li>Cancellation-related support tickets and BBB billing complaints (baseline: 17 billing complaints in 3 years).</li>
+    <li>Share of 1★ store reviews mentioning cancel or charge.</li>
+    <li>Pause or downgrade take-up versus outright cancellation, as an A/B on the retention step.</li>
+    <li>Chargebacks and disputed payments.</li>
+  </ul>
+  <p><strong>Why this framing works for the business:</strong> the save step keeps members who only wanted a break. Clear exits also cut costly support work and complaints that end up at the BBB.</p>
+</section>
+
+<section aria-labelledby="decisions">
+  <h2 id="decisions">Decision log</h2>
+  <div>
+    <div class="decision"><span class="id">D1</span><p><strong>Window Nov 2023 – Nov 2026.</strong> The brief asked for the last 2–3 years. App Store coverage starts in Jan 2024 because Apple's feed is capped at 500 reviews.</p></div>
+    <div class="decision"><span class="id">D2</span><p><strong>Only verified items count.</strong> Every counted review was read in full from the platform's own page or feed. Items seen only in search snippets (ComplaintsBoard, an older BBB figure of "59 complaints", a 2023 Reddit thread) are excluded from counts.</p></div>
+    <div class="decision"><span class="id">D3</span><p><strong>Themes coded by hand, then cross-checked by keyword.</strong> Manual coding catches meaning that keywords miss. The keyword pass over 382 store negatives confirmed the top two themes and their order. Where the two disagreed (approval odds: 26 manual vs 15 keyword), the manual count is shown and flagged ±10%.</p></div>
+    <div class="decision"><span class="id">D4</span><p><strong>Ranked by severity × frequency, not volume alone.</strong> Paid-membership problems rank Tier 1 alongside login despite lower volume, because they cost members money and can damage the credit file the product is meant to improve.</p></div>
+    <div class="decision"><span class="id">D5</span><p><strong>Login not chosen as the micro project.</strong> It is the biggest complaint, but its causes (bot checks, rate limits, Face ID handling, a web-based login) are mostly engineering and security decisions. An outside designer can't credibly fix it. The autofill/bot-check error message is noted as a quick win.</p></div>
+    <div class="decision"><span class="id">D6</span><p><strong>Membership hub chosen</strong> (rubric 27/30). It maps to the two products the posting names (Rent Advantage, Credit Builder). It exercises the skills the posting asks for: research synthesis, journey maps, flows, A/B thinking and design-system components. It is fully design-owned. The score explainer (25) is the runner-up.</p></div>
+    <div class="decision"><span class="id">D7</span><p><strong>Framed around retention, not only "make cancelling easy".</strong> Borrowell earns from these subscriptions, so the proposal pairs a clear exit with an honest pause/downgrade step and measurable support savings.</p></div>
+    <div class="decision"><span class="id">D9</span><p><strong>Help-article votes used as supporting evidence.</strong> They come from Borrowell's own help centre and show where members look for answers. Votes are self-selected, so they support the themes but are not counted in them.</p></div>
+    <div class="decision"><span class="id">D8</span><p><strong>Company stats quoted with their conditions.</strong> The +41 and +32 point averages come from Borrowell's press release and apply to narrow cohorts (for example, a starting score under 600 and on-time payments). They are not treated as independent evidence.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="verification">
+  <h2 id="verification">Verification log</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>10 App Store review IDs re-fetched live from Apple's feed (21 Nov 2026)</td><td><span class="pill ok">10 / 10 match</span> date, rating and text</td></tr>
+      <tr><td>10 Google Play review IDs checked against saved review data</td><td><span class="pill ok">10 / 10 match</span>; all have a developer reply</td></tr>
+      <tr><td>BBB rating and complaint counts</td><td><span class="pill ok">Confirmed</span>. The category label is "Billing Issues" (an earlier draft said "billing/collection").</td></tr>
+      <tr><td>Trustpilot score and "Hasn't replied to negative reviews" label</td><td><span class="pill ok">Confirmed</span> 4.6, 250 reviews</td></tr>
+      <tr><td>Borrowell press release figures (Jun 1, 2026)</td><td><span class="pill ok">Confirmed</span>, with cohort conditions noted</td></tr>
+      <tr><td>Credit Builder and Rent Advantage pricing pages</td><td><span class="pill ok">Confirmed</span>. Corrected: the $8 Rent Advantage price is when bundled with past-rent reporting, not with Credit Builder.</td></tr>
+      <tr><td>Borrowell blog on why scores differ</td><td><span class="pill mod">Partly confirmed</span>. It names ERS 2.0 and other Equifax models, but does not say lenders use BEACON. That wording was dropped.</td></tr>
+      <tr><td>MooseMoney same-day comparison</td><td><span class="pill ok">Confirmed</span> 849 vs 891–900</td></tr>
+      <tr><td>How cancellation works today</td><td><span class="pill ok">Confirmed</span> in the help centre (browser, 21 Nov 2026): Credit Builder requires contacting support; Rent Advantage is self-serve through a Stripe portal; deleting an account does not cancel either. Rent Advantage terms add that cancellation can take up to 3 business days.</td></tr>
+      <tr><td>Login help article (bot check, autofill error)</td><td><span class="pill ok">Confirmed</span>. The vendor of the check isn't named.</td></tr>
+      <tr><td>Cause of 2025 login problems (web-based login, Cloudflare)</td><td><span class="pill crit">Not confirmed</span>. These are reported by users only, so this report describes symptoms, not causes.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="limits">
+  <h2 id="limits">Limitations and next steps</h2>
+  <ul>
+    <li><strong>No Reddit or RedFlagDeals data.</strong> Both block automated access, including the research browser. A manual search of r/PersonalFinanceCanada, r/CreditCardsCanada and RFD for "borrowell", sorted by new, would add discussion-style context.</li>
+    <li><strong>Cancellation steps come from Borrowell's help centre, not the live app.</strong> Walking the flow in the app as a member would confirm what members actually see.</li>
+    <li><strong>Public reviews are self-selected.</strong> The themes show what goes wrong, not how often it happens across members. Borrowell's support-ticket tags and funnel data would size each theme.</li>
+    <li><strong>Next research step:</strong> 5–6 story-based interviews with current or former Credit Builder / Rent Advantage members ("Tell me about the last time you tried to change or stop your plan").</li>
+  </ul>
+</section>
+
+<footer>Independent desk research using publicly available reviews and pages, read 21 Nov 2026. Not affiliated with or endorsed by Borrowell. Quotes are short excerpts from public reviews and are not attributed to individuals. Raw data and counts can be reproduced from <span class="mono">research/raw-data/</span>.</footer>
+</main>
